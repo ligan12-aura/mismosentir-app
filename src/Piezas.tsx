@@ -1,0 +1,84 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { usePreferencia } from './lib/estado'
+import { TONOS, semitonoDe } from './lib/musica'
+
+const TRAZOS = {
+  atras: 'M15 5l-7 7 7 7',
+  mas: 'M12 5v14M5 12h14',
+  menos: 'M5 12h14',
+  arriba: 'M6 15l6-6 6 6',
+  abajo: 'M6 9l6 6 6-6',
+  cerrar: 'M6 6l12 12M18 6L6 18',
+  lapiz: 'M4 20h4L19 9l-4-4L4 16z',
+  tocar: 'M7 4.5v15l12-7.5z',
+  basura: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  union: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+}
+export const Icono = ({ n }: { n: keyof typeof TRAZOS }) => (
+  <svg className="icono" viewBox="0 0 24 24" aria-hidden="true"><path d={TRAZOS[n]} /></svg>
+)
+
+export function Tono({ valor, cambiar, etiqueta = 'Tono' }: { valor: string; cambiar(t: string): void; etiqueta?: string }) {
+  const mover = (d: number) => cambiar(TONOS[(semitonoDe(valor) + d + 12) % 12])
+  return (
+    <div className="tono" role="group" aria-label={etiqueta}>
+      <button onClick={() => mover(-1)} aria-label="Bajar medio tono"><Icono n="menos" /></button>
+      <select value={TONOS[semitonoDe(valor)]} onChange={e => cambiar(e.target.value)} aria-label={etiqueta}>
+        {TONOS.map(t => <option key={t}>{t}</option>)}
+      </select>
+      <button onClick={() => mover(1)} aria-label="Subir medio tono"><Icono n="mas" /></button>
+    </div>
+  )
+}
+
+export function useVista() {
+  const [grados, setGrados] = usePreferencia('grados', false)
+  const [tam, setTam] = usePreferencia('tam', matchMedia('(min-width: 700px)').matches ? 28 : 22)
+  const modo = (
+    <div className="alterna" role="group" aria-label="Mostrar">
+        <button aria-pressed={!grados} onClick={() => setGrados(false)}>Acordes</button>
+        <button aria-pressed={grados} onClick={() => setGrados(true)}>Grados</button>
+    </div>
+  )
+  const letra = (
+    <div className="tamano" role="group" aria-label="Tamaño de letra">
+        <button onClick={() => setTam(Math.max(14, tam - 2))} aria-label="Letra más chica"><small>A</small></button>
+        <button onClick={() => setTam(Math.min(48, tam + 2))} aria-label="Letra más grande">A</button>
+    </div>
+  )
+  return { grados, tam, modo, letra }
+}
+
+export function Ventana({ titulo, cerrar, children }: { titulo: string; cerrar(): void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => { if (!ref.current?.open) ref.current?.showModal() }, [])
+  return (
+    <dialog ref={ref} aria-label={titulo} onClose={cerrar} onClick={e => { if (e.target === ref.current) ref.current?.close() }}>
+      <div className="ventana">
+        <header>
+          <h2>{titulo}</h2>
+          <button className="principal" onClick={() => ref.current?.close()}>Listo</button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+
+/** Mantiene la pantalla encendida mientras se está tocando. */
+export function usePantallaEncendida() {
+  useEffect(() => {
+    let w: WakeLockSentinel | undefined
+    let vivo = true
+    const pedir = async () => {
+      if (document.visibilityState !== 'visible') return
+      try {
+        w = await navigator.wakeLock?.request('screen')
+        if (!vivo) w?.release()
+      } catch { /* no disponible */ }
+    }
+    pedir()
+    document.addEventListener('visibilitychange', pedir)
+    return () => { vivo = false; w?.release(); document.removeEventListener('visibilitychange', pedir) }
+  }, [])
+}

@@ -1,0 +1,135 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Backend, Cancion, Item, Sesion, Setlist, Tabla, Todo } from './tipos'
+
+const listo: Promise<Backend> = (import.meta.env.MODE === 'demo' ? import('./demo') : import('./supabase')).then(m => m.backend)
+
+const VACIO: Todo = { canciones: [], setlists: [], items: [] }
+const leerCopia = (): { todo: Todo; sesion: Sesion } | null => {
+  try { return JSON.parse(localStorage.getItem('copia') ?? 'null') } catch { return null }
+}
+
+interface Estado extends Todo {
+  fase: 'cargando' | 'fuera' | 'sin-permiso' | 'dentro'
+  correo: string
+  admin: boolean
+  sinRed: boolean
+  aviso: string
+  avisar(t: string): void
+  entrar(): void
+  salir(): void
+  api(): Promise<Backend>
+  guardarCancion(c: Cancion): Promise<boolean>
+  guardarSetlist(s: Setlist): Promise<boolean>
+  /** Guarda canciones de un setlist (nuevas o cambiadas). */
+  guardarItems(i: Item[]): Promise<boolean>
+  borrar(tabla: Exclude<Tabla, 'miembros'>, id: string): Promise<boolean>
+}
+
+const Ctx = createContext<Estado>(null!)
+export const useEstado = () => useContext(Ctx)
+
+const mezclar = <T extends { id: string }>(viejas: T[], nuevas: T[]) => {
+  const m = new Map(viejas.map(x => [x.id, x]))
+  for (const n of nuevas) m.set(n.id, n)
+  return [...m.values()]
+}
+
+export function Proveedor({ children }: { children: ReactNode }) {
+  const [todo, setTodo] = useState<Todo>(VACIO)
+  const [sesion, setSesion] = useState<Sesion | null>(null)
+  const [fase, setFase] = useState<Estado['fase']>('cargando')
+  const [sinRed, setSinRed] = useState(false)
+  const [aviso, setAviso] = useState('')
+  const pendientes = useRef(0)
+  const cola = useRef<Promise<unknown>>(Promise.resolve())
+
+  const avisar = useCallback((t: string) => setAviso(t), [])
+  useEffect(() => {
+    if (!aviso) return
+    const t = setTimeout(() => setAviso(''), 5000)
+    return () => clearTimeout(t)
+  }, [aviso])
+
+  const refrescar = useCallback(async () => {
+    if (pendientes.current) return
+    const b = await listo
+    try {
+      const s = await b.sesion()
+      if (!s && navigator.onLine) { setFase('fuera'); return }
+      if (!s) throw new Error('sin red')
+      setSesion(s)
+      if (!s.rol) { localStorage.removeItem('copia'); setTodo(VACIO); setFase('sin-permiso'); return }
+      const t = await b.cargar()
+      if (pendientes.current) return
+      setTodo(t); setFase('dentro'); setSinRed(false)
+    } catch {
+      // Sin internet: se muestra lo último que se descargó.
+      const c = leerCopia()
+      if (c) { setTodo(c.todo); setSesion(c.sesion); setFase('dentro'); setSinRed(true) }
+      else { setFase('fuera'); setAviso('No se pudo conectar. Revisa tu internet.') }
+    }
+  }, [])
+
+  useEffect(() => {
+    refrescar()
+    const ver = () => { if (document.visibilityState === 'visible') refrescar() }
+    document.addEventListener('visibilitychange', ver)
+    addEventListener('online', refrescar)
+    return () => { document.removeEventListener('visibilitychange', ver); removeEventListener('online', refrescar) }
+  }, [refrescar])
+
+  useEffect(() => {
+    if (fase === 'dentro' && sesion) {
+      try { localStorage.setItem('copia', JSON.stringify({ todo, sesion })) } catch { /* sin espacio */ }
+    }
+  }, [todo, sesion, fase])
+
+  // Cambia la pantalla al tiro y guarda en orden; si falla, vuelve a lo que hay en la base.
+  const aplicar = async (cambio: (t: Todo) => Todo, guardar: (b: Backend) => Promise<void>) => {
+    setTodo(cambio)
+    pendientes.current++
+    const tarea = cola.current.then(async () => guardar(await listo))
+    cola.current = tarea.catch(() => {})
+    try { await tarea; return true }
+    catch (e) { setAviso(e instanceof Error ? e.message : String(e)); return false }
+    finally {
+      pendientes.current--
+      tarea.catch(() => refrescar())
+    }
+  }
+
+  const v: Estado = {
+    ...todo, fase, sinRed, aviso, avisar,
+    correo: sesion?.correo ?? '',
+    admin: sesion?.rol === 'admin' && !sinRed,
+    api: () => listo,
+    entrar: async () => { try { await (await listo).entrar() } catch (e) { setAviso(String(e)) } },
+    salir: async () => {
+      await (await listo).salir()
+      localStorage.removeItem('copia'); setTodo(VACIO); setSesion(null); setFase('fuera')
+    },
+    guardarCancion: c => aplicar(t => ({ ...t, canciones: mezclar(t.canciones, [c]) }),
+      b => b.guardar('canciones', [{ ...c, actualizado: new Date().toISOString() }])),
+    guardarSetlist: s => aplicar(t => ({ ...t, setlists: mezclar(t.setlists, [s]) }), b => b.guardar('setlists', [s])),
+    guardarItems: i => aplicar(t => ({ ...t, items: mezclar(t.items, i) }), b => b.guardar('setlist_canciones', i)),
+    borrar: (tabla, id) => aplicar(t => ({
+      canciones: tabla === 'canciones' ? t.canciones.filter(x => x.id !== id) : t.canciones,
+      setlists: tabla === 'setlists' ? t.setlists.filter(x => x.id !== id) : t.setlists,
+      items: t.items.filter(x => (tabla === 'setlists' ? x.setlist_id : x.id) !== id),
+    }), b => b.borrar(tabla, id)),
+  }
+  return <Ctx value={v}>{children}</Ctx>
+}
+
+/** Preferencia guardada en este dispositivo. */
+export function usePreferencia<T>(clave: string, inicial: T) {
+  const [v, set] = useState<T>(() => {
+    try { const g = localStorage.getItem(clave); return g === null ? inicial : JSON.parse(g) } catch { return inicial }
+  })
+  return [v, (n: T) => { set(n); localStorage.setItem(clave, JSON.stringify(n)) }] as const
+}
+
+export const nuevoId = () => crypto.randomUUID()
+export const sinTildes = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+export const fechaLarga = (f: string | null) =>
+  f ? new Date(f + 'T12:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }) : ''

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-title" content="mismosentir" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icono.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icono-180.png" />
+  <title>mismosentir</title>
+  <script>
+    (function () {
+      var t = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro')
+      document.documentElement.dataset.tema = t
+      document.querySelector('meta[name=theme-color]').content = t === 'oscuro' ? '#0e1420' : '#ffffff'
+    })()
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

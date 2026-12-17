@@ -1,0 +1,72 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { useEstado } from './lib/estado'
+import { Canciones } from './vistas/Canciones'
+import { CancionVista } from './vistas/Cancion'
+import { EditarCancion } from './vistas/EditarCancion'
+import { Equipo } from './vistas/Equipo'
+import { SetlistVista } from './vistas/Setlist'
+import { Setlists } from './vistas/Setlists'
+import { Tocar } from './vistas/Tocar'
+
+const leerRuta = () => location.hash.replace(/^#\/?/, '').split('/')
+
+function useRuta() {
+  const [r, set] = useState(leerRuta)
+  useEffect(() => {
+    const f = () => { set(leerRuta()); scrollTo(0, 0) }
+    addEventListener('hashchange', f)
+    return () => removeEventListener('hashchange', f)
+  }, [])
+  return r
+}
+
+export function App() {
+  const e = useEstado()
+  const [a, id, b] = useRuta()
+  const aviso = <div className="aviso" role="status">{e.aviso && <span>{e.aviso}</span>}</div>
+
+  if (e.fase === 'cargando') return <main className="portada"><p>Cargando…</p></main>
+  if (e.fase === 'fuera') return (
+    <main className="portada">
+      <img src="./icono.svg" alt="" width="72" height="72" />
+      <h1>mismosentir</h1>
+      <p>Charts y setlists del equipo de alabanza.</p>
+      <button className="principal" onClick={e.entrar}>Entrar con Google</button>
+      {aviso}
+    </main>
+  )
+  if (e.fase === 'sin-permiso') return (
+    <main className="portada">
+      <h1>Falta tu acceso</h1>
+      <p><b>{e.correo}</b> todavía no está en el equipo. Pídele a un admin que agregue este correo y vuelve a entrar.</p>
+      <button className="principal" onClick={e.salir}>Entrar con otra cuenta</button>
+      {aviso}
+    </main>
+  )
+
+  let vista: ReactNode
+  let menu = false
+  if (a === 'cancion' && (b === 'editar' || id === 'nueva')) vista = <EditarCancion key={id} id={id} />
+  else if (a === 'cancion') vista = <CancionVista key={id} id={id} />
+  else if (a === 'setlist' && b === 'tocar') vista = <Tocar key={id} id={id} />
+  else if (a === 'setlist') vista = <SetlistVista key={id} id={id} />
+  else {
+    menu = true
+    vista = a === 'setlists' ? <Setlists /> : a === 'equipo' ? <Equipo /> : <Canciones />
+  }
+  const en = (x: string) => ((a === 'setlists' || a === 'equipo' ? a : '') === x ? 'page' as const : undefined)
+  return (
+    <>
+      {menu && (
+        <nav className="menu" aria-label="Principal">
+          <a href="#/" aria-current={en('')}>Canciones</a>
+          <a href="#/setlists" aria-current={en('setlists')}>Setlists</a>
+          <a href="#/equipo" aria-current={en('equipo')}>{e.admin ? 'Equipo' : 'Cuenta'}</a>
+        </nav>
+      )}
+      {e.sinRed && <p className="sin-red">Sin internet. Estás viendo la última copia guardada.</p>}
+      {vista}
+      {aviso}
+    </>
+  )
+}

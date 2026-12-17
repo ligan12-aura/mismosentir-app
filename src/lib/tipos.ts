@@ -1,0 +1,27 @@
+export interface Cancion {
+  id: string; titulo: string; artista: string; tono: string; compas: string
+  bpm: number | null; etiqueta: string; nota: string; chart: string
+}
+export interface Setlist { id: string; nombre: string; fecha: string | null }
+/** Una parte de la estructura. cancion_id indica que viene de otra canción. */
+export interface Parte { seccion: string; veces: number; nota: string; cancion_id: string | null }
+export interface Item {
+  id: string; setlist_id: string; cancion_id: string; posicion: number
+  tono: string; estructura: Parte[]; nota: string; pegada: boolean
+}
+export type Rol = 'admin' | 'equipo'
+export interface Miembro { correo: string; nombre: string; rol: Rol }
+export interface Todo { canciones: Cancion[]; setlists: Setlist[]; items: Item[] }
+
+export type Tabla = 'canciones' | 'setlists' | 'setlist_canciones' | 'miembros'
+export interface Sesion { correo: string; rol: Rol | null }
+
+export interface Backend {
+  sesion(): Promise<Sesion | null>
+  entrar(): Promise<void>
+  salir(): Promise<void>
+  cargar(): Promise<Todo>
+  miembros(): Promise<Miembro[]>
+  guardar(tabla: Tabla, filas: object[]): Promise<void>
+  borrar(tabla: Tabla, id: string): Promise<void>
+}

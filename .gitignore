@@ -1,0 +1,9 @@
+node_modules
+dist
+.env*
+supabase/.temp
+.impeccable
+
+# El repo es público: los charts viven en Supabase, solo para el equipo
+charts
+supabase/datos_iniciales.sql
