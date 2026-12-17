@@ -32,6 +32,7 @@ export function App() {
       <h1>mismosentir</h1>
       <p>Charts y setlists del equipo de alabanza.</p>
       <button className="principal" onClick={e.entrar}>Entrar con Google</button>
+      <a href="./privacidad.html">Privacidad</a>
       {aviso}
     </main>
   )
