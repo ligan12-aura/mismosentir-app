@@ -74,6 +74,9 @@ export function acordesInvalidos(texto: string): string[] {
   return [...malos]
 }
 
+/** Tiempos de un compás: 6/8 se cuenta en 6, 3/4 en 3. Sin compás escrito, 4. */
+export const pulsosDe = (compas: string) => Number(/^\s*(\d+)\s*\/\s*\d+/.exec(compas)?.[1]) || 4
+
 /** Ancho relativo de cada acorde y, si el compás es incompleto, del compás. */
 export function reparto(c: Compas, pulsos = 4): { pesos: number[]; ancho: number } {
   const puestos = c.golpes.reduce((s, g) => s + (g.negras ?? 0), 0)
@@ -87,20 +90,29 @@ export function reparto(c: Compas, pulsos = 4): { pesos: number[]; ancho: number
 
 const limpio = (t: string) => t.replace(/[{}|[\]]/g, '').trim()
 
-function escribirLinea(linea: Compas[]): string {
-  // Los compases que quedaron vacíos se descartan sin perder sus barras de repetición.
-  const cs: Compas[] = []
+/** Descarta los compases que quedaron vacíos sin perder sus barras de repetición, que pueden pasar a otra línea. */
+function sinVacios(lineas: Compas[][]): Compas[][] {
   let abre = false
-  for (const c of linea) {
-    const golpes = c.golpes.filter(g => g.acorde)
-    const previo = cs[cs.length - 1]
-    if (golpes.length) { cs.push({ ...c, golpes, abre: c.abre || abre }); abre = false }
-    else {
-      if (c.abre) abre = true
-      if (previo && c.cierra) { previo.cierra = true; previo.veces = c.veces }
-      if (previo && c.doble) previo.doble = true
+  let previo: Compas | undefined
+  return lineas.map(linea => {
+    const cs: Compas[] = []
+    for (const c of linea) {
+      const golpes = c.golpes.filter(g => g.acorde)
+      if (golpes.length) { previo = { ...c, golpes, abre: c.abre || abre }; cs.push(previo); abre = false }
+      else {
+        if (c.abre) abre = true
+        if (c.cierra && abre) abre = false // toda la repetición quedó vacía
+        else if (c.cierra && previo) { previo.cierra = true; previo.veces = c.veces }
+        if (previo && c.doble) previo.doble = true
+      }
     }
-  }
+    const fin = linea.map(c => limpio(c.notaFinal ?? '')).filter(Boolean).pop()
+    if (cs.length) cs[cs.length - 1].notaFinal = fin
+    return cs
+  })
+}
+
+function escribirLinea(cs: Compas[]): string {
   if (!cs.length) return ''
   let s = ''
   cs.forEach((c, i) => {
@@ -114,13 +126,15 @@ function escribirLinea(linea: Compas[]): string {
   })
   const u = cs[cs.length - 1]
   if (!u.cierra && !u.doble) s += ' |'
-  const fin = linea.map(c => limpio(c.notaFinal ?? '')).filter(Boolean).pop()
-  return (s + (fin ? ` {${fin}}` : '')).trim()
+  return (s + (u.notaFinal ? ` {${u.notaFinal}}` : '')).trim()
 }
 
 /** Lo contrario de leerChart. */
 export const escribirChart = (secs: Seccion[]) =>
-  secs.map(s => [`[${limpio(s.nombre) || 'Sección'}]`, ...s.lineas.map(escribirLinea).filter(Boolean)].join('\n')).join('\n\n')
+  secs.map(s => [`[${limpio(s.nombre) || 'Sección'}]`, ...sinVacios(s.lineas).map(escribirLinea).filter(Boolean)].join('\n')).join('\n\n')
+
+/** Lo que puede seguir a la nota: m7, ^7(9), sus4, 7(#11), add9, dim7… */
+const CUALIDAD = /^(?:m|\^|maj|dim|aug|alt|sus[24]?|add|no|omit|[#b]?\d|[+°ºø(),])*$/
 
 /** Acorde escrito a mano: "am7", "Fmaj7", "d/f#", "%". Null si no se entiende. */
 export function leerAcorde(t: string): string | null {
@@ -132,7 +146,8 @@ export function leerAcorde(t: string): string | null {
     .replace(/\/([a-g])(?=[#b]?$)/, (_, n: string) => '/' + n.toUpperCase())
     .replace(/maj9|M9/, '^7(9)').replace(/[Mm]aj7|M7|[Δ△]7?/, '^7')
     .replace(/min|-(?=\d|$|\/|\()/, 'm')
-  return partirAcorde(x) ? x : null
+  const a = partirAcorde(x)
+  return a && CUALIDAD.test(a.cualidad) ? x : null
 }
 
 /** Cuántos compases se tocan en una pasada de la sección, contando sus repeticiones y casillas. */

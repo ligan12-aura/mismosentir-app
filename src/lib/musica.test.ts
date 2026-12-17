@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error script sin tipos
 import { leerArchivos } from '../../scripts/charts.mjs'
-import { acordesInvalidos, contarCompases, escribirChart, leerAcorde, leerChart, leerLinea, reparto } from './chart'
+import { acordesInvalidos, contarCompases, escribirChart, leerAcorde, leerChart, leerLinea, pulsosDe, reparto } from './chart'
 import { vistaInicial } from './instrumentos'
 import { chartEnTono, chartParaCancion, enSet } from './set'
 import { TONOS, aGrado, partirAcorde, semitonoDe, transponer } from './musica'
@@ -49,6 +49,21 @@ describe('lectura del chart', () => {
     s[0].lineas[0][2].golpes = []
     expect(escribirChart(s)).toBe('[A]\n|: C :|x3 {1.} E || {Al coro}')
   })
+  it('la barra de repetición pasa a la otra línea si su compás queda vacío', () => {
+    const s = leerChart('[A]\n| A |: B |\n| C :|')
+    s[0].lineas[0][1].golpes = []
+    expect(escribirChart(s)).toBe('[A]\n| A |\n|: C :|')
+    const t = leerChart('[A]\n|: A | B |\n| C :|x3')
+    t[0].lineas[1][0].golpes = []
+    expect(escribirChart(t)).toBe('[A]\n|: A | B :|x3')
+    const u = leerChart('[A]\n| A |: B :| C |')
+    u[0].lineas[0][1].golpes = []
+    expect(escribirChart(u)).toBe('[A]\n| A | C |')
+  })
+  it('rechaza texto que no es un acorde', () => {
+    for (const x of ['Ghola', 'fa', 'do', 'Como', 'Gx']) expect(leerAcorde(x)).toBeNull()
+    for (const x of ['G', 'Gadd9', 'G7sus4', 'Gdim7', 'G7(#11)', 'G7(b9,#5)', 'Gm11', 'G(#5)', 'G^7(sus2)', 'G6', 'G+']) expect(leerAcorde(x)).toBe(x)
+  })
   it('entiende acordes escritos a mano', () => {
     expect(['am7', 'Fmaj7', 'd/f#', 'bb', 'C-7', 'G7(9)', '%', 'Bm7(b5)', 'hola', 'G:2'].map(leerAcorde))
       .toEqual(['Am7', 'F^7', 'D/F#', 'Bb', 'Cm7', 'G7(9)', '%', 'Bm7(b5)', null, null])
@@ -68,6 +83,8 @@ describe('contar compases', () => {
     expect(n('|: F | % | {1.} Am7 | % :|\n| {2.} C | % ||')).toBe('8+0')
     expect(n('| G | B:2 |')).toBe('1+2')
     expect(n('| G | C:2 D:1 |', 3)).toBe('2+0')
+    expect(n('| G:3 C:3 | D |', pulsosDe('6/8'))).toBe('2+0')
+    expect(['4/4', '3/4', '', '12/8'].map(pulsosDe)).toEqual([4, 3, 4, 12])
   })
 })
 
@@ -101,6 +118,8 @@ describe('todas las canciones', () => {
   it.each(cs.map(c => [c.titulo, c] as const))('%s', (_, c) => {
     expect(TONOS).toContain(c.tono)
     expect(acordesInvalidos(c.chart)).toEqual([])
+    // Se pueden volver a escribir a mano
+    for (const { acorde } of leerChart(c.chart).flatMap(s => s.lineas.flat()).flatMap(b => b.golpes)) expect(leerAcorde(acorde)).toBe(acorde)
     const limpiar = (x: unknown) => JSON.parse(JSON.stringify(x, (_, v) => (v === false ? undefined : v)))
     expect(limpiar(leerChart(escribirChart(leerChart(c.chart))))).toEqual(limpiar(leerChart(c.chart)))
     // Guardar para todos desde cualquier tono del set no altera lo que no se tocó

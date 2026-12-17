@@ -33,7 +33,11 @@ export interface Backend {
   salir(): Promise<void>
   cargar(): Promise<Todo>
   miembros(): Promise<Miembro[]>
-  guardar(tabla: Tabla, filas: object[]): Promise<void>
+  crear(tabla: Tabla, fila: object): Promise<void>
+  /** Cambia solo esos campos. Falla si la fila ya no existe. En miembros, el id es el correo. */
+  cambiar(tabla: Tabla, id: string, campos: object): Promise<void>
+  /** La fila como está ahora en la base, o null si ya no existe. */
+  actual(tabla: Tabla, id: string): Promise<Record<string, unknown> | null>
   borrar(tabla: Tabla, id: string): Promise<void>
   /** Null lo saca del equipo. */
   ponerEnEquipo(equipo: string, correo: string, como: 'lider' | 'integrante' | null): Promise<void>

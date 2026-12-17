@@ -42,13 +42,17 @@ export const backend: Backend = {
     m.equipos = m.equipos.filter(x => x.equipo_id !== equipo_id)
     if (c) m.equipos.push({ equipo_id, lider: c === 'lider' })
   },
-  async guardar(tabla, filas) {
-    const k = tabla === 'miembros' ? 'correo' : 'id'
-    const t = bd[tabla] as Record<string, unknown>[]
-    for (const f of structuredClone(filas) as Record<string, unknown>[]) {
-      const i = t.findIndex(x => x[k] === f[k])
-      if (i < 0) t.push(tabla === 'setlist_canciones' ? { estructura: [], ...f } : tabla === 'miembros' ? { rol: 'equipo', charts: false, instrumentos: [], equipos: [], ...f } : f); else t[i] = { ...t[i], ...f }
-    }
+  async crear(tabla, fila) {
+    const base = tabla === 'setlist_canciones' ? { estructura: [] } : tabla === 'miembros' ? { rol: 'equipo', charts: false, instrumentos: [], equipos: [] } : {}
+    ;(bd[tabla] as object[]).push({ ...base, ...structuredClone(fila) })
+  },
+  async cambiar(tabla, id, campos) {
+    const f = (bd[tabla] as Record<string, unknown>[]).find(x => x[tabla === 'miembros' ? 'correo' : 'id'] === id)
+    if (!f) throw new Error('No se pudo guardar: ya no existe o no tienes permiso.')
+    Object.assign(f, structuredClone(campos))
+  },
+  async actual(tabla, id) {
+    return structuredClone((bd[tabla] as Record<string, unknown>[]).find(x => x[tabla === 'miembros' ? 'correo' : 'id'] === id) ?? null)
   },
   async guardarLetra(id, letra) {
     Object.assign((bd.canciones as Record<string, unknown>[]).find(x => x.id === id)!, { letra })

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useEstado } from './lib/estado'
+import { confirmarSalida } from './lib/salida'
 import { Canciones } from './vistas/Canciones'
 import { CancionVista } from './vistas/Cancion'
 import { EditarCancion } from './vistas/EditarCancion'
@@ -10,12 +11,19 @@ import { SetlistVista } from './vistas/Setlist'
 import { Setlists } from './vistas/Setlists'
 import { Tocar } from './vistas/Tocar'
 
-const leerRuta = () => location.hash.replace(/^#\/?/, '').split('/')
+const partir = (hash: string) => hash.replace(/^#\/?/, '').split('/')
 
 function useRuta() {
-  const [r, set] = useState(leerRuta)
+  const [r, set] = useState(() => partir(location.hash))
   useEffect(() => {
-    const f = () => { set(leerRuta()); scrollTo(0, 0) }
+    let actual = location.hash
+    const f = () => {
+      if (location.hash === actual) return
+      // El botón Atrás del teléfono llega hasta aquí sin pasar por la flecha de la app.
+      if (!confirmarSalida()) { location.hash = actual; return }
+      actual = location.hash
+      set(partir(actual)); scrollTo(0, 0)
+    }
     addEventListener('hashchange', f)
     return () => removeEventListener('hashchange', f)
   }, [])
@@ -69,7 +77,7 @@ export function App() {
           <a href="#/equipo" aria-current={en('equipo')}>{e.admin ? 'Equipos' : 'Cuenta'}</a>
         </nav>
       )}
-      {e.sinRed && <p className="sin-red">Sin internet. Estás viendo la última copia guardada.</p>}
+      {e.sinRed && !e.conectando && <p className="sin-red">Sin internet. Estás viendo la última copia guardada.</p>}
       {vista}
       {aviso}
     </>

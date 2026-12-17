@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Icono } from '../Piezas'
 import { fechaLarga, nuevoId, useEstado } from '../lib/estado'
 import type { Setlist } from '../lib/tipos'
@@ -6,14 +7,18 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 
 /** Los setlists de cada equipo por separado. */
 export function Setlists() {
-  const { setlists, items, canciones, equipos, admin, dirige, guardarSetlist } = useEstado()
+  const { setlists, items, canciones, equipos, admin, dirige, crear } = useEstado()
+  const [creando, setCreando] = useState(false)
   const hoy = iso(new Date())
 
-  const crear = async (equipo_id: string) => {
+  const nuevo = async (equipo_id: string) => {
     const d = new Date()
     d.setDate(d.getDate() + ((7 - d.getDay()) % 7)) // el próximo domingo
     const id = nuevoId()
-    if (await guardarSetlist({ id, nombre: 'Domingo', fecha: iso(d), equipo_id })) location.hash = `#/setlist/${id}`
+    setCreando(true)
+    const hecho = await crear('setlists', { id, nombre: 'Domingo', fecha: iso(d), equipo_id })
+    setCreando(false)
+    if (hecho) location.hash = `#/setlist/${id}`
   }
   const titulos = (s: Setlist) => items
     .filter(i => i.setlist_id === s.id)
@@ -42,7 +47,7 @@ export function Setlists() {
           <section key={e.id} className="de-equipo" aria-label={e.nombre}>
             <header>
               <h2>{e.nombre}</h2>
-              {dirige(e.id) && <button className="boton" aria-label={`Nuevo setlist de ${e.nombre}`} onClick={() => crear(e.id)}><Icono n="mas" />Nuevo</button>}
+              {dirige(e.id) && <button className="boton" disabled={creando} aria-label={`Nuevo setlist de ${e.nombre}`} onClick={() => nuevo(e.id)}><Icono n="mas" />Nuevo</button>}
             </header>
             {proximos.length ? lista(proximos) : <p className="vacio">{dirige(e.id) ? 'Nada próximo. Crea uno con “Nuevo”.' : 'No hay setlists próximos.'}</p>}
             {pasados.length > 0 && <details><summary>Anteriores ({pasados.length})</summary>{lista(pasados)}</details>}

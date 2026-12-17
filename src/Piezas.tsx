@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type InputHTMLAttributes, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { useEstado, usePreferencia } from './lib/estado'
 import { vistaInicial, type Vista } from './lib/instrumentos'
 import { TONOS, semitonoDe } from './lib/musica'
+import { confirmarSalida, ir, marcarSinGuardar } from './lib/salida'
 
 const TRAZOS = {
   atras: 'M15 5l-7 7 7 7',
@@ -67,19 +68,33 @@ export function useVista() {
   return { vista, tam, modo, tamano }
 }
 
-/** Pide confirmar antes de cerrar la página con cambios sin guardar. */
+/** Pide confirmar antes de cerrar la página o cambiar de pantalla con cambios sin guardar. */
 export function useAvisoSalida(cambiada: boolean) {
   useEffect(() => {
     if (!cambiada) return
+    marcarSinGuardar(true)
     const f = (e: BeforeUnloadEvent) => e.preventDefault()
     addEventListener('beforeunload', f)
-    return () => removeEventListener('beforeunload', f)
+    return () => { marcarSinGuardar(false); removeEventListener('beforeunload', f) }
   }, [cambiada])
 }
+
+/** La flecha de los editores. */
+export function Cancelar({ a }: { a: string }) {
+  const salir = (e: MouseEvent) => { e.preventDefault(); if (confirmarSalida()) ir(a) }
+  return <a className="solo" href={a} aria-label="Cancelar" onClick={salir}><Icono n="atras" /></a>
+}
+
+export const Cargando = () => <main><p className="vacio">Cargando…</p></main>
 
 /** En iPhone tocar un botón no saca el foco del campo: lo que se estaba escribiendo quedaría sin guardar. */
 export function cerrarTeclado() {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+}
+/** Para onPointerDown: lo escrito se guarda antes de que actúe el botón. Los grupos con data-foco se encargan solos. */
+export const alTocarBoton = (e: PointerEvent) => {
+  const t = e.target as HTMLElement
+  if (t.closest('button, a') && !t.closest('[data-foco]')) cerrarTeclado()
 }
 
 export function Ventana({ titulo, cerrar, chica, children }: { titulo: string; cerrar(): void; chica?: boolean; children: ReactNode }) {

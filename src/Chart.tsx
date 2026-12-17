@@ -1,5 +1,5 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { leerChart, reparto, type Compas, type Seccion } from './lib/chart'
+import { leerChart, pulsosDe, reparto, type Compas, type Seccion } from './lib/chart'
 import { aGrado, partirAcorde, transponer, type Acorde } from './lib/musica'
 import type { Cancion, Parte } from './lib/tipos'
 
@@ -134,7 +134,7 @@ function CompasVista({ c, ver, pulsos, arriba, elegido, tocar }: CompasProps) {
 interface SeccionProps { b: Bloque; s: number; tono: string; grados: boolean; em: number; edicion?: Edicion }
 
 function SeccionVista({ b, s, tono, grados, em, edicion }: SeccionProps) {
-  const pulsos = b.compas === '3/4' ? 3 : 4
+  const pulsos = pulsosDe(b.compas)
   const ver = (s: string) => mostrar(s, b.tonoBase, tono, grados)
   const necesario = Math.max(0, ...b.seccion.lineas.flat().map(c => {
     const w = c.golpes.map(g => Math.max(g.acorde === '%' ? 1 : ancho(ver(g.acorde)), (g.negras ?? 0) * 0.3))

@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Campo, Icono } from '../Piezas'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Campo, Icono, alTocarBoton } from '../Piezas'
 import { nuevoId, useEstado } from '../lib/estado'
 import { INSTRUMENTOS, nombresDe } from '../lib/instrumentos'
 import type { Backend, Equipo, Miembro } from '../lib/tipos'
@@ -12,7 +12,7 @@ export function EquipoVista() {
   const { admin, correo, salir, equipos, dirige, editaCharts, instrumentos } = useEstado()
   const [apariencia, setApariencia] = useState(() => localStorage.getItem('apariencia') ?? 'auto')
   return (
-    <main>
+    <main onPointerDown={alTocarBoton}>
       <header className="titulo"><h1>{admin ? 'Equipos' : 'Cuenta'}</h1></header>
       {admin ? <Administrar /> : (
         <>
@@ -41,16 +41,28 @@ export function EquipoVista() {
 }
 
 function Administrar() {
-  const { equipos, setlists, guardarEquipo, borrar, api, avisar } = useEstado()
+  const { equipos, setlists, crear, cambiar, borrar, api, avisar } = useEstado()
   const [lista, setLista] = useState<Miembro[]>([])
   const [abierta, setAbierta] = useState<string | null>(null)
   const [equipo, setEquipo] = useState('')
   const [nuevo, setNuevo] = useState({ nombre: '', correo: '', equipo: '', lider: false })
 
-  const hacer = async (f?: (b: Backend) => Promise<void>) => {
-    const b = await api()
-    try { await f?.(b) } catch (e) { avisar((e as Error).message) }
-    try { setLista(await b.miembros()) } catch (e) { avisar((e as Error).message) }
+  const cola = useRef<Promise<void>>(Promise.resolve())
+  const faltan = useRef(0)
+
+  // El cambio se ve al tiro y se guarda en orden; al terminar el último se vuelve a leer la lista.
+  const hacer = (f?: (b: Backend) => Promise<void>, cambio?: (l: Miembro[]) => Miembro[]) => {
+    if (cambio) setLista(cambio)
+    faltan.current++
+    cola.current = cola.current.then(async () => {
+      try {
+        const b = await api()
+        try { await f?.(b) } catch (e) { avisar((e as Error).message) }
+        if (faltan.current > 1) return
+        const l = await b.miembros()
+        if (faltan.current === 1) setLista(l)
+      } catch (e) { avisar((e as Error).message) } finally { faltan.current-- }
+    })
   }
   useEffect(() => { hacer() }, []) // solo al abrir
 
@@ -58,7 +70,7 @@ function Administrar() {
     e.preventDefault()
     const nombre = equipo.trim()
     if (equipos.some(x => x.nombre.toLowerCase() === nombre.toLowerCase())) { avisar('Ya hay un equipo con ese nombre.'); return }
-    if (nombre && await guardarEquipo({ id: nuevoId(), nombre })) setEquipo('')
+    if (nombre && await crear('equipos', { id: nuevoId(), nombre })) setEquipo('')
   }
   const borrarEquipo = async (e: Equipo) => {
     if (setlists.some(s => s.equipo_id === e.id)) { avisar(`Borra primero los setlists de ${e.nombre}.`); return }
@@ -70,7 +82,7 @@ function Administrar() {
     if (lista.some(x => x.correo === correo)) { avisar('Esa persona ya está en la lista.'); setAbierta(correo); return }
     const en = nuevo.equipo || equipos[0]?.id
     hacer(async b => {
-      await b.guardar('miembros', [{ correo, nombre: nuevo.nombre.trim() }])
+      await b.crear('miembros', { correo, nombre: nuevo.nombre.trim() })
       setNuevo({ nombre: '', correo: '', equipo: nuevo.equipo, lider: false })
       if (en) await b.ponerEnEquipo(en, correo, nuevo.lider ? 'lider' : 'integrante')
       setAbierta(correo) // para elegir al tiro qué toca
@@ -83,7 +95,7 @@ function Administrar() {
           const suyos = lista.filter(m => m.equipos.some(x => x.equipo_id === e.id)).length
           return (
             <li key={e.id} className="miembro">
-              <Campo valor={e.nombre} aria-label="Nombre del equipo" guardar={v => v.trim() && guardarEquipo({ ...e, nombre: v.trim() })} />
+              <Campo valor={e.nombre} aria-label="Nombre del equipo" guardar={v => v.trim() && cambiar('equipos', [{ id: e.id, nombre: v.trim() }])} />
               <small className="puesta">{suyos === 1 ? '1 persona' : `${suyos} personas`}</small>
               <button className="solo" aria-label={`Borrar ${e.nombre}`} onClick={() => borrarEquipo(e)}><Icono n="basura" /></button>
             </li>
@@ -127,14 +139,17 @@ function Administrar() {
   )
 }
 
-interface PersonaProps { m: Miembro; abierta: boolean; abrir(): void; hacer(f: (b: Backend) => Promise<void>): void }
+interface PersonaProps { m: Miembro; abierta: boolean; abrir(): void; hacer(f: (b: Backend) => Promise<void>, cambio?: (l: Miembro[]) => Miembro[]): void }
 
 function Persona({ m, abierta, abrir, hacer }: PersonaProps) {
   const { correo, equipos } = useEstado()
   const yo = m.correo === correo.toLowerCase()
   const quien = m.nombre || m.correo
+  const con = (x: Partial<Miembro>) => (l: Miembro[]) => l.map(y => (y.correo === m.correo ? { ...y, ...x } : y))
   const cambiar = (x: Partial<Pick<Miembro, 'nombre' | 'rol' | 'charts' | 'instrumentos'>>) =>
-    hacer(b => b.guardar('miembros', [{ correo: m.correo, nombre: m.nombre, rol: m.rol, charts: m.charts, instrumentos: m.instrumentos, ...x }]))
+    hacer(b => b.cambiar('miembros', m.correo, x), con(x))
+  const ponerEn = (id: string, como: 'lider' | 'integrante' | null) => hacer(b => b.ponerEnEquipo(id, m.correo, como),
+    con({ equipos: [...m.equipos.filter(x => x.equipo_id !== id), ...(como ? [{ equipo_id: id, lider: como === 'lider' }] : [])] }))
   const en = (id: string) => { const p = m.equipos.find(x => x.equipo_id === id); return p ? (p.lider ? 'lider' : 'integrante') : '' }
   const resumen = [
     m.rol === 'admin' && 'Admin',
@@ -166,7 +181,7 @@ function Persona({ m, abierta, abrir, hacer }: PersonaProps) {
           </div>
           {equipos.map(e => (
             <label key={e.id} className="fila">{e.nombre}
-              <select value={en(e.id)} onChange={x => { const v = x.target.value as '' | 'lider' | 'integrante'; hacer(b => b.ponerEnEquipo(e.id, m.correo, v || null)) }}>
+              <select value={en(e.id)} onChange={x => ponerEn(e.id, (x.target.value || null) as 'lider' | 'integrante' | null)}>
                 <option value="">No está</option>
                 <option value="integrante">Integrante</option>
                 <option value="lider">Líder: crea setlists</option>

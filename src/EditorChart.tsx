@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Chart, tipoSeccion, type Edicion, type Lugar } from './Chart'
 import { Icono } from './Piezas'
-import { escribirChart, leerAcorde, leerChart, type Compas, type Seccion } from './lib/chart'
+import { escribirChart, leerAcorde, leerChart, pulsosDe, type Compas, type Seccion } from './lib/chart'
 import { useEstado } from './lib/estado'
 import { partirAcorde, transponer } from './lib/musica'
 
@@ -42,7 +42,8 @@ export function useChartEditable(inicial: string) {
     secs,
     cambiar: (x: Seccion[]) => { setPasado([...pasado.slice(-99), secs]); setSecs(x) },
     puedeDeshacer: pasado.length > 0,
-    deshacer: () => { setSecs(pasado[pasado.length - 1]); setPasado(pasado.slice(0, -1)) },
+    /** Devuelve las secciones a las que volvió. */
+    deshacer: () => { const x = pasado[pasado.length - 1]; setSecs(x); setPasado(pasado.slice(0, -1)); return x },
     cambiado: ahora !== base,
     /** Sin ningún acorde, el chart queda vacío: pendiente. */
     texto: () => (!secs.some(s => s.lineas.flat().some(x => x.golpes.some(g => g.acorde))) ? '' : ahora === base ? inicial : ahora),
@@ -135,7 +136,7 @@ export function EditorChart({ id, secs, cambiar, tono, compas }: Props) {
                   <button type="button" className="principal" onClick={() => setLugar(null)}>Listo</button>
                 </div>
                 {pestana === 'acorde'
-                  ? <TeclasAcorde lugar={lugar} c={c} tono={tono} secs={secs} editar={editar} ir={setLugar} agregar={agregar} />
+                  ? <TeclasAcorde lugar={lugar} c={c} tono={tono} pulsos={pulsosDe(compas)} secs={secs} editar={editar} ir={setLugar} agregar={agregar} />
                   : <TeclasCompas lugar={lugar} c={c} secs={secs} editar={editar} />}
               </>
             )}
@@ -148,14 +149,15 @@ export function EditorChart({ id, secs, cambiar, tono, compas }: Props) {
 }
 
 interface AcordeProps {
-  lugar: Lugar; c: Compas; tono: string; secs: Seccion[]
+  lugar: Lugar; c: Compas; tono: string; pulsos: number; secs: Seccion[]
   editar: Editar; ir(l: Lugar): void; agregar(s: number): void
 }
 
-function TeclasAcorde({ lugar, c, tono, secs, editar, ir, agregar }: AcordeProps) {
+function TeclasAcorde({ lugar, c, tono, pulsos, secs, editar, ir, agregar }: AcordeProps) {
   const { avisar } = useEstado()
   const { s, l, b, g } = lugar
   const golpe = c.golpes[g]
+  const pendiente = useRef<string | null>(null) // escrito y todavía sin poner en el chart
   const a = partirAcorde(golpe.acorde)
   const poner = (acorde: string) => editar(x => { x[s].lineas[l][b].golpes[g].acorde = acorde })
   const armar = (raiz: string, cualidad: string, bajo: string) => poner(raiz + cualidad + (bajo && bajo !== raiz ? '/' + bajo : ''))
@@ -191,8 +193,15 @@ function TeclasAcorde({ lugar, c, tono, secs, editar, ir, agregar }: AcordeProps
       return { s, l, b: b + 1, g: 0 }
     })
   }
+  // Estos botones no le quitan el foco al campo: primero se pone lo que se alcanzó a escribir.
+  const avanzar = (luego: 'compas' | 'acorde') => {
+    const t = pendiente.current
+    if (t?.trim()) escrito(t, luego)
+    else if (luego === 'compas') siguiente()
+    else editar(otro)
+  }
   return (
-    <div className="teclas" onMouseDown={e => { if ((e.target as HTMLElement).closest('button')) e.preventDefault() }}>
+    <div className="teclas" data-foco onMouseDown={e => { if ((e.target as HTMLElement).closest('button')) e.preventDefault() }}>
       <div className="corrida" role="group" aria-label="Acordes del tono">
         {[...DEL_TONO.map(x => transponer(x, 'C', tono)), '%'].map(x => (
           <button key={x} type="button" aria-pressed={golpe.acorde === x} onClick={() => poner(x)}>{bonito(x)}</button>
@@ -217,7 +226,7 @@ function TeclasAcorde({ lugar, c, tono, secs, editar, ir, agregar }: AcordeProps
         <label>Bajo
           <select disabled={!a} value={a?.bajo ?? ''} onChange={e => a && armar(a.raiz, a.cualidad, e.target.value)}>
             <option value="">–</option>
-            {BAJOS.map(x => <option key={x} value={x}>/{x}</option>)}
+            {[...new Set([...BAJOS, ...(a?.bajo ? [a.bajo] : [])])].map(x => <option key={x} value={x}>/{x}</option>)}
           </select>
         </label>
         <label>Tiempos
@@ -226,24 +235,27 @@ function TeclasAcorde({ lugar, c, tono, secs, editar, ir, agregar }: AcordeProps
             editar(x => { x[s].lineas[l][b].golpes[g].negras = n })
           }}>
             <option value="">Auto</option>
-            {[...new Set([1, 2, 3, 4, ...(golpe.negras ? [golpe.negras] : [])])].map(n => <option key={n}>{n}</option>)}
+            {[...new Set([1, 2, 3, 4, ...(pulsos === 6 ? [5, 6] : []), ...(golpe.negras ? [golpe.negras] : [])])].map(n => <option key={n}>{n}</option>)}
           </select>
         </label>
         <label>Escribir
-          <Escribir key={`${s}-${l}-${b}-${g}-${golpe.acorde}`} valor={golpe.acorde.replace('^7', 'maj7')} listo={escrito} />
+          <Escribir key={`${s}-${l}-${b}-${g}-${golpe.acorde}`} valor={golpe.acorde.replace('^7', 'maj7')} listo={escrito} pendiente={pendiente} />
         </label>
       </div>
       <div className="fila-t">
         <button type="button" className="solo" onClick={borrar} aria-label="Borrar acorde"><Icono n="basura" /></button>
-        <button type="button" className="crece" disabled={!golpe.acorde} onClick={() => editar(otro)}>+ Acorde</button>
-        <button type="button" className="crece principal" disabled={!golpe.acorde} onClick={siguiente} aria-label="Compás siguiente">Siguiente</button>
+        <button type="button" className="crece" disabled={!golpe.acorde} onClick={() => avanzar('acorde')}>+ Acorde</button>
+        <button type="button" className="crece principal" disabled={!golpe.acorde} onClick={() => avanzar('compas')} aria-label="Compás siguiente">Siguiente</button>
       </div>
     </div>
   )
 }
 
-function Escribir({ valor, listo }: { valor: string; listo(t: string, luego?: 'compas' | 'acorde'): void }) {
+interface EscribirProps { valor: string; listo(t: string, luego?: 'compas' | 'acorde'): void; pendiente: RefObject<string | null> }
+
+function Escribir({ valor, listo, pendiente }: EscribirProps) {
   const [t, setT] = useState(valor)
+  useEffect(() => { pendiente.current = t === valor ? null : t }, [t, valor, pendiente])
   return (
     <input value={t} placeholder="D/F#" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="next"
       // Con mouse y teclado se escribe de inmediato; en el celular no se abre el teclado solo.
@@ -263,8 +275,10 @@ function quitarCompas(x: Seccion[], { s, l, b }: Lugar): Lugar | null {
   // Las barras de repetición pasan al compás vecino.
   const sig = ls[l][b]
   const ant = ls[l][b - 1]
-  if (c.abre && !c.cierra && sig) sig.abre = true
-  if (c.cierra && !c.abre && ant) { ant.cierra = true; ant.veces = c.veces }
+  const despues = sig ?? ls[l + 1]?.[0]
+  const antes = ant ?? ls[l - 1]?.at(-1)
+  if (c.abre && !c.cierra && despues) despues.abre = true
+  if (c.cierra && !c.abre && antes) { antes.cierra = true; antes.veces = c.veces }
   if (c.doble && ant) ant.doble = true
   if (c.notaFinal && ant) ant.notaFinal = c.notaFinal
   if (!ls[l].length) ls.splice(l, 1)

@@ -1,24 +1,27 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { tipoSeccion } from '../Chart'
 import { nombreLibre } from '../Letra'
-import { Icono, useAvisoSalida } from '../Piezas'
-import { useEstado } from '../lib/estado'
+import { Cancelar, Cargando, Icono, useAvisoSalida } from '../Piezas'
+import { useAlAbrir, useEstado } from '../lib/estado'
+import { ir } from '../lib/salida'
 import type { Cancion } from '../lib/tipos'
 
 const TIPOS = ['Estrofa', 'Pre-coro', 'Coro', 'Puente']
 
 export function EditarLetra({ id }: { id: string }) {
-  const { canciones, sinRed, guardarLetra } = useEstado()
+  const { canciones, sinRed, conectando, guardarLetra } = useEstado()
   const c = canciones.find(x => x.id === id)
   const volver = `#/cancion/${id}`
-  if (!c || sinRed) return (
+  const abierta = useAlAbrir(!sinRed && c ? c : null)
+  if (abierta) return <EditorLetra c={abierta} volver={volver} subtitulo={abierta.artista}
+    guardar={async (t, cambiada) => { if (!cambiada || await guardarLetra(id, t, abierta.letra)) ir(volver) }} />
+  if (conectando) return <Cargando />
+  return (
     <main>
       <a className="volver" href={c ? volver : '#/'}><Icono n="atras" />Volver</a>
       <p className="vacio">{c ? 'Necesitas internet para editar la letra.' : 'Esta canción ya no existe.'}</p>
     </main>
   )
-  return <EditorLetra c={c} volver={volver} subtitulo={c.artista}
-    guardar={async (t, cambiada) => { if (!cambiada || await guardarLetra(id, t)) location.hash = volver }} />
 }
 
 interface Props { c: Cancion; volver: string; subtitulo: string; guardar(t: string, cambiada: boolean): void; children?: ReactNode }
@@ -49,8 +52,7 @@ export function EditorLetra({ c, volver, subtitulo, guardar, children }: Props) 
   return (
     <main>
       <div className="barra">
-        <a className="solo" href={volver} aria-label="Cancelar"
-          onClick={e => { if (cambiada && !confirm('¿Salir sin guardar los cambios?')) e.preventDefault() }}><Icono n="atras" /></a>
+        <Cancelar a={volver} />
         <b className="crece">Editar letra</b>
         <button className="principal" onClick={() => guardar(t.trim(), cambiada)}>Guardar</button>
       </div>

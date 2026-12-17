@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chart, bloquesDe, bloquesDeEstructura } from '../Chart'
 import { Letra } from '../Letra'
 import { Mapa } from '../Mapa'
-import { Icono, usePantallaEncendida, useVista } from '../Piezas'
+import { Icono, alTocarBoton, usePantallaEncendida, useVista } from '../Piezas'
 import { fechaLarga, useEstado } from '../lib/estado'
 import { enSet } from '../lib/set'
 import type { Cancion, Item } from '../lib/tipos'
@@ -56,6 +56,7 @@ export function Tocar({ id, ir }: { id: string; ir?: string }) {
   const { vista, tam, modo, tamano } = useVista()
   const [actual, setActual] = useState(0)
   const indice = useRef<HTMLElement>(null)
+  const elegida = useRef(false) // tocada en el índice: queda marcada hasta que se mueva la página a mano
   usePantallaEncendida()
   const s = setlists.find(x => x.id === id)
   const lista = items
@@ -75,12 +76,18 @@ export function Tocar({ id, ir }: { id: string; ir?: string }) {
   }, [ir])
   useEffect(() => {
     const ver = () => {
-      const a = [...document.querySelectorAll<HTMLElement>('article[data-n]')]
-        .filter(x => x.getBoundingClientRect().top < innerHeight * 0.35).at(-1)
+      if (elegida.current) return
+      const todas = [...document.querySelectorAll<HTMLElement>('article[data-n]')]
+      // Una última canción corta no llega arriba: se marca al llegar al final.
+      const alFinal = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2
+      const a = (alFinal ? todas : todas.filter(x => x.getBoundingClientRect().top < innerHeight * 0.35)).at(-1)
       setActual(Number(a?.dataset.n ?? 0))
     }
+    const soltar = () => { elegida.current = false }
+    const gestos = ['pointerdown', 'wheel', 'touchmove', 'keydown']
     addEventListener('scroll', ver, { passive: true })
-    return () => removeEventListener('scroll', ver)
+    for (const g of gestos) addEventListener(g, soltar, { passive: true })
+    return () => { removeEventListener('scroll', ver); for (const g of gestos) removeEventListener(g, soltar) }
   }, [])
   useEffect(() => {
     const b = indice.current?.children[actual] as HTMLElement | undefined
@@ -94,7 +101,7 @@ export function Tocar({ id, ir }: { id: string; ir?: string }) {
     </main>
   )
   return (
-    <main className="tocar">
+    <main className="tocar" onPointerDown={alTocarBoton}>
       <div className="fijo">
         <div className="barra">
           <a className="solo" href={dirige(s.equipo_id) ? `#/setlist/${id}` : '#/setlists'} aria-label="Volver"><Icono n="atras" /></a>
@@ -103,7 +110,7 @@ export function Tocar({ id, ir }: { id: string; ir?: string }) {
         <nav className="indice" ref={indice} aria-label="Canciones del setlist">
           {lista.map(({ i, c }, n) => (
             <button key={i.id} aria-current={n === actual ? 'true' : undefined}
-              onClick={() => document.getElementById(`v-${i.id}`)?.scrollIntoView()}>
+              onClick={() => { elegida.current = true; setActual(n); document.getElementById(`v-${i.id}`)?.scrollIntoView() }}>
               {n + 1}. {c.titulo} <b>{i.tono}</b>
             </button>
           ))}

@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { tipoSeccion } from '../Chart'
-import { Campo, Icono, Tono, Ventana } from '../Piezas'
+import { Campo, Cargando, Icono, Tono, Ventana, alTocarBoton } from '../Piezas'
 import { nuevoId, useEstado } from '../lib/estado'
 import type { Item, Parte, Setlist } from '../lib/tipos'
 import { Detalle, useBusqueda } from './Canciones'
 import { Estructura, mover } from './Estructura'
 
 export function SetlistVista({ id }: { id: string }) {
-  const { setlists, items, canciones, equipos, dirige, guardarSetlist, guardarItems, guardarEstructura, borrar } = useEstado()
+  const { setlists, items, canciones, equipos, dirige, conectando, crear, cambiar: guardar, guardarEstructura, borrar } = useEstado()
   const [agregando, setAgregando] = useState(false)
   const [abierta, setAbierta] = useState<string | null>(null)
   const s = setlists.find(x => x.id === id)
+  if (conectando) return <Cargando />
   if (!s || !dirige(s.equipo_id)) return (
     <main>
       <a className="volver" href="#/setlists"><Icono n="atras" />Setlists</a>
@@ -18,16 +19,16 @@ export function SetlistVista({ id }: { id: string }) {
     </main>
   )
   const lista = items.filter(i => i.setlist_id === id).sort((a, b) => a.posicion - b.posicion)
-  const poner = (x: Partial<Setlist>) => guardarSetlist({ ...s, ...x })
-  const ordenar = (l: Item[]) => guardarItems(
-    l.map((i, n) => ({ i, n })).filter(({ i, n }) => i.posicion !== n).map(({ i, n }) => ({ ...i, posicion: n })),
+  const poner = (x: Partial<Setlist>) => guardar('setlists', [{ id, ...x }])
+  const ordenar = (l: Item[]) => guardar('setlist_canciones',
+    l.map((i, n) => ({ i, n })).filter(({ i, n }) => i.posicion !== n).map(({ i, n }) => ({ id: i.id, posicion: n })),
   )
   const eliminar = async () => {
     if (confirm(`¿Borrar el setlist "${s.nombre}"? No se puede deshacer.`) && await borrar('setlists', id)) location.hash = '#/setlists'
   }
 
   return (
-    <main>
+    <main onPointerDown={alTocarBoton}>
       <div className="barra">
         <a className="solo" href="#/setlists" aria-label="Volver a setlists"><Icono n="atras" /></a>
         <b className="crece">{equipos.find(e => e.id === s.equipo_id)?.nombre}</b>
@@ -42,7 +43,7 @@ export function SetlistVista({ id }: { id: string }) {
         {lista.map((i, n) => {
           const c = canciones.find(x => x.id === i.cancion_id)
           if (!c) return null
-          const cambiar = (x: Partial<Item>) => guardarItems([{ ...i, ...x }])
+          const cambiar = (x: Partial<Item>) => guardar('setlist_canciones', [{ id: i.id, ...x }])
           const abierto = abierta === i.id
           const ultima = n === lista.length - 1
           const quitar = () => {
@@ -95,10 +96,10 @@ export function SetlistVista({ id }: { id: string }) {
       <button className="peligro" onClick={eliminar}>Borrar setlist</button>
       {agregando && (
         <Agregar cerrar={() => setAgregando(false)} puestas={lista.map(i => i.cancion_id)}
-          agregar={cid => guardarItems([{
+          agregar={cid => crear('setlist_canciones', {
             id: nuevoId(), setlist_id: id, cancion_id: cid, posicion: (lista.at(-1)?.posicion ?? -1) + 1,
             tono: canciones.find(c => c.id === cid)!.tono, estructura: [], nota: '', pegada: false,
-          }])} />
+          })} />
       )}
     </main>
   )
