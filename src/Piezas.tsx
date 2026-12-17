@@ -12,6 +12,7 @@ const TRAZOS = {
   lapiz: 'M4 20h4L19 9l-4-4L4 16z',
   tocar: 'M7 4.5v15l12-7.5z',
   basura: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  deshacer: 'M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3',
   union: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1',
 }
 export const Icono = ({ n }: { n: keyof typeof TRAZOS }) => (

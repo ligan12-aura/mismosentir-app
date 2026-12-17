@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error script sin tipos
 import { leerArchivos } from '../../scripts/charts.mjs'
-import { acordesInvalidos, leerChart, leerLinea, reparto } from './chart'
+import { acordesInvalidos, escribirChart, leerAcorde, leerChart, leerLinea, reparto } from './chart'
 import { TONOS, aGrado, partirAcorde, semitonoDe, transponer } from './musica'
 
 const g = (s: string, t: string) => { const a = aGrado(s, t)!; return a.raiz + a.cualidad + (a.bajo ? '/' + a.bajo : '') }
@@ -41,6 +41,16 @@ describe('lectura del chart', () => {
     expect(l[1]).toMatchObject({ cierra: true, veces: 3, golpes: [{ acorde: 'F', negras: 3 }, { acorde: 'Eb', negras: 1 }] })
     expect(l[2]).toMatchObject({ nota: '1.', doble: true, notaFinal: 'Al coro' })
   })
+  it('escribe sin perder barras al borrar compases', () => {
+    const s = leerChart('[A]\n|: G | C | D :|x3 {1.} E || {Al coro}')
+    s[0].lineas[0][0].golpes = [{ acorde: '' }]
+    s[0].lineas[0][2].golpes = []
+    expect(escribirChart(s)).toBe('[A]\n|: C :|x3 {1.} E || {Al coro}')
+  })
+  it('entiende acordes escritos a mano', () => {
+    expect(['am7', 'Fmaj7', 'd/f#', 'bb', 'C-7', 'G7(9)', '%', 'Bm7(b5)', 'hola', 'G:2'].map(leerAcorde))
+      .toEqual(['Am7', 'F^7', 'D/F#', 'Bb', 'Cm7', 'G7(9)', '%', 'Bm7(b5)', null, null])
+  })
   it('reparte el tiempo que falta', () => {
     expect(reparto(leerLinea('| E A/C#:1 |')[0]).pesos).toEqual([3, 1])
     expect(reparto(leerLinea('| B:2 |')[0]).ancho).toBe(0.5)
@@ -56,6 +66,8 @@ describe('todas las canciones', () => {
   it.each(cs.map(c => [c.titulo, c] as const))('%s', (_, c) => {
     expect(TONOS).toContain(c.tono)
     expect(acordesInvalidos(c.chart)).toEqual([])
+    const limpiar = (x: unknown) => JSON.parse(JSON.stringify(x, (_, v) => (v === false ? undefined : v)))
+    expect(limpiar(leerChart(escribirChart(leerChart(c.chart))))).toEqual(limpiar(leerChart(c.chart)))
     for (const s of leerChart(c.chart)) {
       expect(s.lineas.length).toBeGreaterThan(0)
       const bs = s.lineas.flat()

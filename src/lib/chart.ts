@@ -84,3 +84,53 @@ export function reparto(c: Compas, pulsos = 4): { pesos: number[]; ancho: number
     ancho: libres || puestos >= pulsos ? 1 : Math.max(puestos / pulsos, 0.5),
   }
 }
+
+const limpio = (t: string) => t.replace(/[{}|[\]]/g, '').trim()
+
+function escribirLinea(linea: Compas[]): string {
+  // Los compases que quedaron vacíos se descartan sin perder sus barras de repetición.
+  const cs: Compas[] = []
+  let abre = false
+  for (const c of linea) {
+    const golpes = c.golpes.filter(g => g.acorde)
+    const previo = cs[cs.length - 1]
+    if (golpes.length) { cs.push({ ...c, golpes, abre: c.abre || abre }); abre = false }
+    else {
+      if (c.abre) abre = true
+      if (previo && c.cierra) { previo.cierra = true; previo.veces = c.veces }
+      if (previo && c.doble) previo.doble = true
+    }
+  }
+  if (!cs.length) return ''
+  let s = ''
+  cs.forEach((c, i) => {
+    const cerrado = i > 0 && (cs[i - 1].cierra || cs[i - 1].doble)
+    s += c.abre ? ' |:' : cerrado ? '' : ' |'
+    const nota = limpio(c.nota ?? '')
+    if (nota) s += ` {${nota}}`
+    s += c.golpes.map(g => ` ${g.acorde}${g.negras ? `:${g.negras}` : ''}`).join('')
+    if (c.cierra) s += ` :|${c.veces ? `x${c.veces}` : ''}`
+    if (c.doble) s += ' ||'
+  })
+  const u = cs[cs.length - 1]
+  if (!u.cierra && !u.doble) s += ' |'
+  const fin = linea.map(c => limpio(c.notaFinal ?? '')).filter(Boolean).pop()
+  return (s + (fin ? ` {${fin}}` : '')).trim()
+}
+
+/** Lo contrario de leerChart. */
+export const escribirChart = (secs: Seccion[]) =>
+  secs.map(s => [`[${limpio(s.nombre) || 'Sección'}]`, ...s.lineas.map(escribirLinea).filter(Boolean)].join('\n')).join('\n\n')
+
+/** Acorde escrito a mano: "am7", "Fmaj7", "d/f#", "%". Null si no se entiende. */
+export function leerAcorde(t: string): string | null {
+  const s = t.replace(/\s/g, '').replace(/♯/g, '#').replace(/♭/g, 'b')
+  if (s === '%') return s
+  if (/[:|{}]/.test(s)) return null
+  const x = s
+    .replace(/^[a-g]/, m => m.toUpperCase())
+    .replace(/\/([a-g])(?=[#b]?$)/, (_, n: string) => '/' + n.toUpperCase())
+    .replace(/maj9|M9/, '^7(9)').replace(/[Mm]aj7|M7|[Δ△]7?/, '^7')
+    .replace(/min|-(?=\d|$|\/|\()/, 'm')
+  return partirAcorde(x) ? x : null
+}

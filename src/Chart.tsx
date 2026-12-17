@@ -1,7 +1,18 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { leerChart, reparto, type Compas, type Seccion } from './lib/chart'
 import { aGrado, partirAcorde, transponer, type Acorde } from './lib/musica'
 import type { Cancion, Parte } from './lib/tipos'
+
+/** Lugar de un acorde: sección, línea, compás y golpe. */
+export interface Lugar { s: number; l: number; b: number; g: number }
+/** Con esto el chart se puede tocar para editarlo. */
+export interface Edicion {
+  lugar: Lugar | null
+  seccion: number | null
+  tocar(x: Lugar): void
+  tocarSeccion(s: number): void
+  agregar(s: number): void
+}
 
 export interface Bloque { seccion: Seccion; veces: number; nota: string; tonoBase: string; compas: string; origen?: string }
 
@@ -78,11 +89,17 @@ const Simil = () => (
 
 const muestraVeces = (c: Compas) => Boolean(c.cierra && c.veces && c.veces > 2)
 
-function CompasVista({ c, ver, pulsos, arriba }: { c: Compas; ver(s: string): Acorde | null; pulsos: number; arriba: boolean }) {
+interface CompasProps {
+  c: Compas; ver(s: string): Acorde | null; pulsos: number; arriba: boolean
+  elegido?: number; tocar?(g: number): void
+}
+
+function CompasVista({ c, ver, pulsos, arriba, elegido, tocar }: CompasProps) {
   const { pesos } = reparto(c, pulsos)
   const casilla = c.nota && /^\d\.$/.test(c.nota)
   return (
-    <div className={['compas', c.abre && 'abre', c.cierra && 'cierra', c.doble && 'doble'].filter(Boolean).join(' ')}>
+    <div className={['compas', c.abre && 'abre', c.cierra && 'cierra', c.doble && 'doble', elegido !== undefined && 'elegido'].filter(Boolean).join(' ')}
+      onClick={tocar && (() => tocar(0))}>
       {arriba && (
         <div className={'sobre' + (casilla ? ' casilla' : '')}>
           <span>{c.nota}</span>
@@ -91,13 +108,17 @@ function CompasVista({ c, ver, pulsos, arriba }: { c: Compas; ver(s: string): Ac
       )}
       <div className="golpes" style={{ gridTemplateColumns: pesos.map(p => `minmax(min-content, ${p}fr)`).join(' ') }}>
         {c.golpes.map((g, i) => {
-          if (g.acorde === '%') return <Simil key={i} />
           const a = ver(g.acorde)
-          return (
-            <span key={i} className="golpe">
+          const dentro = g.acorde === '%' ? <Simil /> : (
+            <span className="golpe">
               {g.negras !== undefined && <Negras n={g.negras} />}
-              {a ? <AcordeVista a={a} /> : <span className="acorde malo">{g.acorde}</span>}
+              {a ? <AcordeVista a={a} /> : <span className={g.acorde ? 'acorde malo' : 'acorde hueco'}>{g.acorde || '+'}</span>}
             </span>
+          )
+          if (!tocar) return <Fragment key={i}>{dentro}</Fragment>
+          return (
+            <button key={i} type="button" className="toque" aria-pressed={elegido === i} aria-label={g.acorde || 'Compás vacío'}
+              onClick={e => { e.stopPropagation(); tocar(i) }}>{dentro}</button>
           )
         })}
       </div>
@@ -105,7 +126,9 @@ function CompasVista({ c, ver, pulsos, arriba }: { c: Compas; ver(s: string): Ac
   )
 }
 
-function SeccionVista({ b, tono, grados, em }: { b: Bloque; tono: string; grados: boolean; em: number }) {
+interface SeccionProps { b: Bloque; s: number; tono: string; grados: boolean; em: number; edicion?: Edicion }
+
+function SeccionVista({ b, s, tono, grados, em, edicion }: SeccionProps) {
   const pulsos = b.compas === '3/4' ? 3 : 4
   const ver = (s: string) => mostrar(s, b.tonoBase, tono, grados)
   const necesario = Math.max(0, ...b.seccion.lineas.flat().map(c => {
@@ -116,37 +139,48 @@ function SeccionVista({ b, tono, grados, em }: { b: Bloque; tono: string; grados
   return (
     <section className="seccion">
       <h3>
-        <span className={'marca ' + tipoSeccion(b.seccion.nombre)}>{b.seccion.nombre}</span>
+        {edicion
+          ? <button type="button" className={'marca ' + tipoSeccion(b.seccion.nombre)} aria-pressed={edicion.seccion === s}
+              aria-label={`Editar sección ${b.seccion.nombre}`} onClick={() => edicion.tocarSeccion(s)}>{b.seccion.nombre || 'Sin nombre'}</button>
+          : <span className={'marca ' + tipoSeccion(b.seccion.nombre)}>{b.seccion.nombre}</span>}
         {b.veces > 1 && <b className="veces">×{b.veces}</b>}
         {b.origen && <span className="origen">de {b.origen}</span>}
         {b.nota && <span className="nota-parte">{b.nota}</span>}
       </h3>
-      {!b.seccion.lineas.length && <p className="vacio">Esta sección ya no está en el chart.</p>}
+      {!edicion && !b.seccion.lineas.length && <p className="vacio">Esta sección ya no está en el chart.</p>}
       {b.seccion.lineas.map((linea, i) => {
         const anacrusa = linea.length > 1 && reparto(linea[0], pulsos).ancho < 1 ? 1 : 0
-        const filas: Compas[][] = []
+        const filas: { desde: number; fila: Compas[] }[] = []
         for (let k = 0; k < linea.length;) {
           const toma = k === 0 ? n + anacrusa : n
-          filas.push(linea.slice(k, k + toma))
+          filas.push({ desde: k, fila: linea.slice(k, k + toma) })
           k += toma
         }
-        return filas.map((fila, k) => {
+        return filas.map(({ desde, fila }, k) => {
           const sobra = n - (fila.length - (k === 0 ? anacrusa : 0))
+          const x = edicion?.lugar
           const arriba = fila.some(x => x.nota || x.notaFinal || muestraVeces(x))
           return (
             <div key={`${i}-${k}`} className="fila" style={{
               gridTemplateColumns: fila.map(c => `minmax(min-content, ${reparto(c, pulsos).ancho}fr)`).join(' ') + (sobra > 0 ? ` ${sobra}fr` : ''),
             }}>
-              {fila.map((c, j) => <CompasVista key={j} c={c} ver={ver} pulsos={pulsos} arriba={arriba} />)}
+              {fila.map((c, j) => (
+                <CompasVista key={j} c={c} ver={ver} pulsos={pulsos} arriba={arriba}
+                  elegido={x && x.s === s && x.l === i && x.b === desde + j ? x.g : undefined}
+                  tocar={edicion && (g => edicion.tocar({ s, l: i, b: desde + j, g }))} />
+              ))}
             </div>
           )
         })
       })}
+      {edicion && <button type="button" className="mas-compas" onClick={() => edicion.agregar(s)}>+ Compás</button>}
     </section>
   )
 }
 
-export function Chart({ bloques, tono, grados, tam }: { bloques: Bloque[]; tono: string; grados: boolean; tam: number }) {
+interface ChartProps { bloques: Bloque[]; tono: string; grados: boolean; tam: number; edicion?: Edicion }
+
+export function Chart({ bloques, tono, grados, tam, edicion }: ChartProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [px, setPx] = useState(0)
   useLayoutEffect(() => {
@@ -158,7 +192,7 @@ export function Chart({ bloques, tono, grados, tam }: { bloques: Bloque[]; tono:
     return () => o.disconnect()
   }, [])
   const contenido = useMemo(() => px > 0 && bloques.map((b, i) => (
-    <SeccionVista key={i} b={b} tono={tono} grados={grados} em={px / tam} />
-  )), [px, bloques, tono, grados, tam])
-  return <div className="chart" ref={ref} style={{ fontSize: tam }}>{contenido}</div>
+    <SeccionVista key={i} s={i} b={b} tono={tono} grados={grados} em={px / tam} edicion={edicion} />
+  )), [px, bloques, tono, grados, tam, edicion])
+  return <div className={edicion ? 'chart editable' : 'chart'} ref={ref} style={{ fontSize: tam }}>{contenido}</div>
 }
