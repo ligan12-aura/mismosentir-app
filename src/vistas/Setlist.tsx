@@ -106,11 +106,11 @@ export function Tira({ partes }: { partes: Parte[] }) {
 }
 
 function Agregar({ cerrar, agregar, puestas }: { cerrar(): void; agregar(id: string): void; puestas: string[] }) {
-  const { lista, campo } = useBusqueda()
+  const { lista, campo, vacio } = useBusqueda()
   return (
     <Ventana titulo="Agregar canciones" cerrar={cerrar}>
       {campo}
-      <ul className="lista">
+      {vacio || <ul className="lista">
         {lista.map(c => {
           const veces = puestas.filter(x => x === c.id).length
           return (
@@ -122,7 +122,7 @@ function Agregar({ cerrar, agregar, puestas }: { cerrar(): void; agregar(id: str
             </li>
           )
         })}
-      </ul>
+      </ul>}
     </Ventana>
   )
 }

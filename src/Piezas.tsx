@@ -74,9 +74,19 @@ export function useAvisoSalida(cambiada: boolean) {
   }, [cambiada])
 }
 
+/** En iPhone tocar un botón no saca el foco del campo: lo que se estaba escribiendo quedaría sin guardar. */
+export function cerrarTeclado() {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+}
+
 export function Ventana({ titulo, cerrar, chica, children }: { titulo: string; cerrar(): void; chica?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => { if (!ref.current?.open) ref.current?.showModal() }, [])
+  useEffect(() => {
+    if (ref.current?.open) return
+    // Con el teclado del celular abierto, la ventana quedaría a medias.
+    cerrarTeclado()
+    ref.current?.showModal()
+  }, [])
   return (
     <dialog ref={ref} className={chica ? 'chica' : undefined} aria-label={titulo} onClose={cerrar} onClick={e => { if (e.target === ref.current) ref.current?.close() }}>
       <div className="ventana">

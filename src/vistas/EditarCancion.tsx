@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { EditorChart, useChartEditable } from '../EditorChart'
-import { Icono, useAvisoSalida } from '../Piezas'
+import { Icono, cerrarTeclado, useAvisoSalida } from '../Piezas'
 import { nuevoId, useEstado } from '../lib/estado'
 import { TONOS } from '../lib/musica'
 import type { Cancion } from '../lib/tipos'
@@ -42,7 +42,7 @@ export function EditarCancion({ id }: { id: string }) {
           onClick={e => { if (cambiada && !confirm('¿Salir sin guardar los cambios?')) e.preventDefault() }}><Icono n="atras" /></a>
         <b className="crece">{original ? 'Editar chart' : 'Canción nueva'}</b>
         <button className="solo" disabled={!ch.puedeDeshacer} onClick={ch.deshacer} aria-label="Deshacer"><Icono n="deshacer" /></button>
-        <button className="principal" onClick={guardar}>Guardar</button>
+        <button className="principal" onPointerDown={cerrarTeclado} onClick={guardar}>Guardar</button>
       </div>
       <details className="datos-cancion" open={!original}>
         <summary>{original ? `${inicial.titulo}: título, tono y otros datos` : 'Datos de la canción'}</summary>

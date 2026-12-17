@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { EditorChart, useChartEditable } from '../EditorChart'
-import { Icono, Ventana, useAvisoSalida } from '../Piezas'
+import { Icono, Ventana, cerrarTeclado, useAvisoSalida } from '../Piezas'
 import { useEstado } from '../lib/estado'
 import { chartEnTono, chartParaCancion, enSet } from '../lib/set'
 import type { Cancion, Item, Setlist } from '../lib/tipos'
@@ -49,15 +49,15 @@ function ChartEnSet({ s, i, c, volver }: Props) {
           onClick={e => { if (ch.cambiado && !confirm('¿Salir sin guardar los cambios?')) e.preventDefault() }}><Icono n="atras" /></a>
         <b className="crece">Editar chart</b>
         <button className="solo" disabled={!ch.puedeDeshacer} onClick={ch.deshacer} aria-label="Deshacer"><Icono n="deshacer" /></button>
-        <button className="principal" onClick={() => (ch.cambiado || i.chart != null ? setEligiendo(true) : salir())}>Guardar</button>
+        <button className="principal" onPointerDown={cerrarTeclado} onClick={() => (ch.cambiado || i.chart != null ? setEligiendo(true) : salir())}>Guardar</button>
       </div>
       <header className="encabezado"><h1>{c.titulo}<span className="llave">{i.tono}</span></h1><p>{s.nombre}</p></header>
       {i.chart != null && <Propia que="chart" usar={usarGeneral} />}
       <p className="ayuda">Toca un compás para cambiar sus acordes, o el nombre de una sección para editarla.</p>
       {i.estructura.length > 0 && <p className="ayuda">Este set tiene una estructura: si agregas una sección, súmala también ahí para que aparezca.</p>}
       <EditorChart id={c.id} secs={ch.secs} cambiar={ch.cambiar} tono={i.tono} compas={c.compas} />
-      {eligiendo && <Donde s={s} c={c} que="chart" enEste={dirige(s.equipo_id) && enEste} general={editaCharts && general} cerrar={() => setEligiendo(false)}
-        detalle={i.tono !== c.tono ? `Queda escrito en ${c.tono}, el tono de la canción.` : ''} />}
+      {eligiendo && <Donde s={s} que="chart" enEste={dirige(s.equipo_id) && enEste} general={editaCharts && general} cerrar={() => setEligiendo(false)}
+        detalle={i.tono !== c.tono ? `Queda en su tono, ${c.tono}.` : ''} />}
     </main>
   )
 }
@@ -77,7 +77,7 @@ function LetraEnSet({ s, i, c, volver }: Props) {
     <EditorLetra c={enSet(c, i)} volver={volver} subtitulo={s.nombre}
       guardar={(t, cambiada) => (cambiada || i.letra != null ? setTexto(t) : salir())}>
       {i.letra != null && <Propia que="letra" usar={usarGeneral} />}
-      {texto !== null && <Donde s={s} c={c} que="letra" general={general} cerrar={() => setTexto(null)}
+      {texto !== null && <Donde s={s} que="letra" general={general} cerrar={() => setTexto(null)}
         enEste={async () => { if (await guardarLetraSet(i.id, texto)) salir() }} />}
     </EditorLetra>
   )
@@ -91,12 +91,12 @@ const Propia = ({ que, usar }: { que: 'chart' | 'letra'; usar(): void }) => (
 )
 
 interface DondeProps {
-  s: Setlist; c: Cancion; que: 'chart' | 'letra'; detalle?: string
+  s: Setlist; que: 'chart' | 'letra'; detalle?: string
   /** false: no tiene permiso para guardar ahí. */
   enEste: false | (() => Promise<void>); general: false | (() => Promise<void>); cerrar(): void
 }
 
-function Donde({ s, c, que, detalle, enEste, general, cerrar }: DondeProps) {
+function Donde({ s, que, detalle, enEste, general, cerrar }: DondeProps) {
   const [guardando, setGuardando] = useState(false)
   const hacer = (f: () => Promise<void>) => async () => { setGuardando(true); await f(); setGuardando(false) }
   return (
@@ -104,11 +104,11 @@ function Donde({ s, c, que, detalle, enEste, general, cerrar }: DondeProps) {
       <div className="donde">
         {enEste && <button disabled={guardando} onClick={hacer(enEste)}>
           <b>Solo en este set</b>
-          <small>{s.nombre}. {que === 'chart' ? 'El chart' : 'La letra'} de la canción no cambia.</small>
+          <small>“{s.nombre}”. {que === 'chart' ? 'El chart general' : 'La letra general'} no cambia.</small>
         </button>}
         {general && <button disabled={guardando} onClick={hacer(general)}>
-          <b>En la canción, para todos los equipos</b>
-          <small>Cambia “{c.titulo}” en Canciones y en los sets que no tengan su propia versión. {detalle}</small>
+          <b>Para todos los equipos</b>
+          <small>Cambia la canción en la lista general. {detalle}</small>
         </button>}
       </div>
     </Ventana>

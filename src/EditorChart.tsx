@@ -215,7 +215,7 @@ function TeclasAcorde({ lugar, c, tono, secs, editar, ir, agregar }: AcordeProps
       <div className="fila-t">
         <button type="button" className="solo" onClick={borrar} aria-label="Borrar acorde"><Icono n="basura" /></button>
         <button type="button" className="crece" disabled={!golpe.acorde} onClick={() => editar(otro)}>+ Acorde</button>
-        <button type="button" className="crece principal" disabled={!golpe.acorde} onClick={siguiente}>Compás siguiente</button>
+        <button type="button" className="crece principal" disabled={!golpe.acorde} onClick={siguiente} aria-label="Compás siguiente">Siguiente</button>
       </div>
     </div>
   )
