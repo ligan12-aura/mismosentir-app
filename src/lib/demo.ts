@@ -47,7 +47,7 @@ export const backend: Backend = {
     const t = bd[tabla] as Record<string, unknown>[]
     for (const f of structuredClone(filas) as Record<string, unknown>[]) {
       const i = t.findIndex(x => x[k] === f[k])
-      if (i < 0) t.push(tabla === 'miembros' ? { rol: 'equipo', charts: false, instrumentos: [], equipos: [], ...f } : f); else t[i] = { ...t[i], ...f }
+      if (i < 0) t.push(tabla === 'setlist_canciones' ? { estructura: [], ...f } : tabla === 'miembros' ? { rol: 'equipo', charts: false, instrumentos: [], equipos: [], ...f } : f); else t[i] = { ...t[i], ...f }
     }
   },
   async guardarLetra(id, letra) {
@@ -55,6 +55,9 @@ export const backend: Backend = {
   },
   async guardarLetraSet(item, letra) {
     Object.assign((bd.setlist_canciones as Record<string, unknown>[]).find(x => x.id === item)!, { letra })
+  },
+  async guardarEstructura(item, estructura) {
+    Object.assign((bd.setlist_canciones as Record<string, unknown>[]).find(x => x.id === item)!, { estructura })
   },
   async borrar(tabla, id) {
     bd[tabla] = (bd[tabla] as Record<string, unknown>[]).filter(x => x[tabla === 'miembros' ? 'correo' : 'id'] !== id)

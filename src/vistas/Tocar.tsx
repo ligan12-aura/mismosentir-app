@@ -6,14 +6,17 @@ import { Icono, usePantallaEncendida, useVista } from '../Piezas'
 import { fechaLarga, useEstado } from '../lib/estado'
 import { enSet } from '../lib/set'
 import type { Cancion, Item } from '../lib/tipos'
+import { Estructura } from './Estructura'
 import { Tira } from './Setlist'
 
 interface Props { item: Item; c: Cancion; n: number; vista: string; tam: number; unida: boolean; sigue?: string }
 
 function CancionEnVivo({ item, c: cancion, n, vista, tam, unida, sigue }: Props) {
-  const { canciones, setlists, dirige, editaCharts, sinRed } = useEstado()
+  const { canciones, setlists, dirige, editaCharts, editaEstructura, guardarEstructura, sinRed } = useEstado()
   const c = useMemo(() => enSet(cancion, item), [cancion, item])
   const puedeChart = dirige(setlists.find(s => s.id === item.setlist_id)?.equipo_id) || (editaCharts && item.chart == null)
+  const [abierta, setAbierta] = useState(false)
+  const editando = abierta && vista === 'estructura'
   const editar = `#/setlist/${item.setlist_id}/${vista === 'letra' ? 'letra' : 'chart'}/${item.id}`
   const bloques = useMemo(
     () => (item.estructura.length ? bloquesDeEstructura(item.estructura, c, canciones) : bloquesDe(c)),
@@ -26,12 +29,22 @@ function CancionEnVivo({ item, c: cancion, n, vista, tam, unida, sigue }: Props)
         {(vista === 'letra' ? !sinRed : vista !== 'estructura' && puedeChart) && (
           <a className="solo editar-set" href={editar} aria-label={`Editar ${vista === 'letra' ? 'letra' : 'chart'} de ${c.titulo}`}><Icono n="lapiz" /></a>
         )}
+        {vista === 'estructura' && editaEstructura(setlists.find(s => s.id === item.setlist_id)?.equipo_id) && (
+          <button className="solo editar-set" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}
+            aria-label={`${abierta ? 'Terminar de editar' : 'Editar'} la estructura de ${c.titulo}`}><Icono n={abierta ? 'cerrar' : 'lapiz'} /></button>
+        )}
         <h2><span className="numero">{n + 1}</span>{c.titulo}<span className="llave">{item.tono}</span></h2>
         <p>{[c.artista, c.compas, c.bpm && `${c.bpm} bpm`].filter(Boolean).join(' · ')}</p>
         {item.nota && <p className="nota">{item.nota}</p>}
         {vista !== 'estructura' && item.estructura.length > 0 && <Tira partes={item.estructura} />}
       </header>
       {vista === 'letra' ? <Letra c={c} tam={tam} editar={editar} />
+        : editando ? (
+          <Estructura item={item} poner={e => guardarEstructura(item.id, e)} desdeChart>
+            <p className="ayuda">Se guarda solo y lo ve todo el equipo en este set.</p>
+            <button className="principal" onClick={() => setAbierta(false)}>Listo</button>
+          </Estructura>
+        )
         : vista === 'estructura' ? <Mapa bloques={bloques} tam={tam} sigue={sigue} />
         : bloques.length ? <Chart bloques={bloques} tono={item.tono} grados={vista === 'grados'} tam={tam} /> : <p className="vacio">Chart pendiente.</p>}
     </article>

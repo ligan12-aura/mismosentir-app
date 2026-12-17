@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Backend, Cancion, Equipo, Item, Sesion, Setlist, Tabla, Todo } from './tipos'
+import type { Backend, Cancion, Equipo, Item, Parte, Sesion, Setlist, Tabla, Todo } from './tipos'
 
 const listo: Promise<Backend> = (import.meta.env.MODE === 'demo' ? import('./demo') : import('./supabase')).then(m => m.backend)
 
@@ -17,6 +17,8 @@ interface Estado extends Todo {
   editaCharts: boolean
   /** Puede crear y editar los setlists de ese equipo. */
   dirige(equipo_id: string | undefined): boolean
+  /** Puede cambiar la estructura en los setlists de ese equipo: quien lo dirige y sus bateristas. */
+  editaEstructura(equipo_id: string | undefined): boolean
   sinRed: boolean
   aviso: string
   avisar(t: string): void
@@ -27,6 +29,7 @@ interface Estado extends Todo {
   guardarLetra(id: string, letra: string): Promise<boolean>
   /** Letra solo para un setlist; null vuelve a la de la canción. */
   guardarLetraSet(item: string, letra: string | null): Promise<boolean>
+  guardarEstructura(item: string, partes: Parte[]): Promise<boolean>
   guardarEquipo(e: Equipo): Promise<boolean>
   guardarSetlist(s: Setlist): Promise<boolean>
   /** Guarda canciones de un setlist (nuevas o cambiadas). */
@@ -107,13 +110,15 @@ export function Proveedor({ children }: { children: ReactNode }) {
     }
   }
 
+  const dirige = (e: string | undefined) => Boolean(e) && !sinRed && (sesion?.rol === 'admin' || Boolean(sesion?.lidera?.includes(e!)))
   const v: Estado = {
     ...todo, fase, sinRed, aviso, avisar,
     correo: sesion?.correo ?? '',
     admin: sesion?.rol === 'admin' && !sinRed,
     instrumentos: sesion?.instrumentos ?? [],
     editaCharts: Boolean(sesion?.charts) && !sinRed,
-    dirige: e => Boolean(e) && !sinRed && (sesion?.rol === 'admin' || Boolean(sesion?.lidera?.includes(e!))),
+    dirige,
+    editaEstructura: e => dirige(e) || (!sinRed && Boolean(sesion?.instrumentos?.includes('bateria')) && todo.equipos.some(x => x.id === e)),
     api: () => listo,
     entrar: async () => { try { await (await listo).entrar() } catch (e) { setAviso(String(e)) } },
     salir: async () => {
@@ -127,9 +132,12 @@ export function Proveedor({ children }: { children: ReactNode }) {
       b => b.guardarLetra(id, letra)),
     guardarLetraSet: (id, letra) => aplicar(t => ({ ...t, items: t.items.map(i => (i.id === id ? { ...i, letra } : i)) }),
       b => b.guardarLetraSet(id, letra)),
+    guardarEstructura: (id, estructura) => aplicar(t => ({ ...t, items: t.items.map(i => (i.id === id ? { ...i, estructura } : i)) }),
+      b => b.guardarEstructura(id, estructura)),
     guardarEquipo: e => aplicar(t => ({ ...t, equipos: mezclar(t.equipos, [e]) }), b => b.guardar('equipos', [e])),
     guardarSetlist: s => aplicar(t => ({ ...t, setlists: mezclar(t.setlists, [s]) }), b => b.guardar('setlists', [s])),
-    guardarItems: i => aplicar(t => ({ ...t, items: mezclar(t.items, i) }), b => b.guardar('setlist_canciones', i.map(({ letra: _, ...resto }) => resto))),
+    // Letra y estructura van aparte: otras personas las pueden estar cambiando.
+    guardarItems: i => aplicar(t => ({ ...t, items: mezclar(t.items, i) }), b => b.guardar('setlist_canciones', i.map(({ letra: _, estructura: __, ...resto }) => resto))),
     borrar: (tabla, id) => aplicar(t => ({
       equipos: tabla === 'equipos' ? t.equipos.filter(x => x.id !== id) : t.equipos,
       canciones: tabla === 'canciones' ? t.canciones.filter(x => x.id !== id) : t.canciones,

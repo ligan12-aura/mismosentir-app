@@ -1,20 +1,13 @@
 import { useState } from 'react'
 import { tipoSeccion } from '../Chart'
 import { Campo, Icono, Tono, Ventana } from '../Piezas'
-import { leerChart } from '../lib/chart'
 import { nuevoId, useEstado } from '../lib/estado'
-import { enSet } from '../lib/set'
 import type { Item, Parte, Setlist } from '../lib/tipos'
 import { Detalle, useBusqueda } from './Canciones'
-
-function mover<T>(l: T[], i: number, d: number): T[] {
-  const n = [...l]
-  ;[n[i], n[i + d]] = [n[i + d], n[i]]
-  return n
-}
+import { Estructura, mover } from './Estructura'
 
 export function SetlistVista({ id }: { id: string }) {
-  const { setlists, items, canciones, equipos, dirige, guardarSetlist, guardarItems, borrar } = useEstado()
+  const { setlists, items, canciones, equipos, dirige, guardarSetlist, guardarItems, guardarEstructura, borrar } = useEstado()
   const [agregando, setAgregando] = useState(false)
   const [abierta, setAbierta] = useState<string | null>(null)
   const s = setlists.find(x => x.id === id)
@@ -74,7 +67,13 @@ export function SetlistVista({ id }: { id: string }) {
                   <button className="solo" onClick={quitar} aria-label={`Quitar ${c.titulo}`}><Icono n="basura" /></button>
                 </div>
               </div>
-              {abierto ? <Estructura item={i} cambiar={cambiar} /> : i.estructura.length > 0 && <Tira partes={i.estructura} />}
+              {abierto ? (
+                <Estructura item={i} poner={e => guardarEstructura(i.id, e)}>
+                  <label>Nota para esta canción
+                    <Campo valor={i.nota} guardar={nota => cambiar({ nota })} placeholder="Parte el piano solo…" />
+                  </label>
+                </Estructura>
+              ) : i.estructura.length > 0 && <Tira partes={i.estructura} />}
               {!ultima && (
                 <button className="union" aria-pressed={i.pegada} onClick={() => cambiar({ pegada: !i.pegada })}>
                   <Icono n="union" />{i.pegada ? 'Pegada con la siguiente' : 'Pegar con la siguiente'}
@@ -124,61 +123,5 @@ function Agregar({ cerrar, agregar, puestas }: { cerrar(): void; agregar(id: str
         })}
       </ul>}
     </Ventana>
-  )
-}
-
-function Estructura({ item, cambiar }: { item: Item; cambiar(x: Partial<Item>): void }) {
-  const { canciones } = useEstado()
-  const [otra, setOtra] = useState('')
-  const partes = item.estructura
-  const poner = (estructura: Parte[]) => cambiar({ estructura })
-  const editar = (n: number, x: Partial<Parte>) => poner(partes.map((p, k) => (k === n ? { ...p, ...x } : p)))
-  const propia = canciones.find(c => c.id === item.cancion_id)
-  const fuente = otra ? canciones.find(c => c.id === otra) : propia && enSet(propia, item)
-  const secciones = fuente ? [...new Set(leerChart(fuente.chart).map(s => s.nombre))] : []
-  const demas = canciones.filter(c => c.id !== item.cancion_id && c.chart).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'))
-  return (
-    <div className="estructura">
-      {!partes.length && <p>Toca las secciones en el orden en que las van a tocar. Si no pones ninguna, se muestra el chart completo.</p>}
-      <ol>
-        {partes.map((p, n) => (
-          <li key={n}>
-            <span className="parte">
-              <span className={'marca ' + tipoSeccion(p.seccion)}>{p.seccion}</span>
-              {p.cancion_id && <small>de {canciones.find(c => c.id === p.cancion_id)?.titulo ?? 'canción borrada'}</small>}
-            </span>
-            <span className="veces-control">
-              <button className="solo" disabled={p.veces <= 1} onClick={() => editar(n, { veces: p.veces - 1 })} aria-label="Una vez menos"><Icono n="menos" /></button>
-              <b>×{p.veces}</b>
-              <button className="solo" onClick={() => editar(n, { veces: p.veces + 1 })} aria-label="Una vez más"><Icono n="mas" /></button>
-            </span>
-            <Campo valor={p.nota} guardar={nota => editar(n, { nota })} placeholder="Nota: suave, solo voces…" aria-label={`Nota de ${p.seccion}`} />
-            <span className="mover">
-              <button className="solo" disabled={n === 0} onClick={() => poner(mover(partes, n, -1))} aria-label={`Subir ${p.seccion}`}><Icono n="arriba" /></button>
-              <button className="solo" disabled={n === partes.length - 1} onClick={() => poner(mover(partes, n, 1))} aria-label={`Bajar ${p.seccion}`}><Icono n="abajo" /></button>
-              <button className="solo" onClick={() => poner(partes.filter((_, k) => k !== n))} aria-label={`Quitar ${p.seccion}`}><Icono n="cerrar" /></button>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div>
-        <label>Agregar una sección de
-          <select value={otra} onChange={e => setOtra(e.target.value)}>
-            <option value="">Esta canción</option>
-            {demas.map(c => <option key={c.id} value={c.id}>{c.titulo}{c.artista && ` (${c.artista})`}</option>)}
-          </select>
-        </label>
-        <div className="fichas">
-          {secciones.map(nombre => (
-            <button key={nombre} className={'marca ' + tipoSeccion(nombre)}
-              onClick={() => poner([...partes, { seccion: nombre, veces: 1, nota: '', cancion_id: otra || null }])}>+ {nombre}</button>
-          ))}
-          {!secciones.length && <span className="vacio">Esta canción no tiene chart todavía.</span>}
-        </div>
-      </div>
-      <label>Nota para esta canción
-        <Campo valor={item.nota} guardar={nota => cambiar({ nota })} placeholder="Parte el piano solo…" />
-      </label>
-    </div>
   )
 }

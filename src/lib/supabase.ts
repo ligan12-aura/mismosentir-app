@@ -53,6 +53,7 @@ export const backend: Backend = {
   },
   async guardarLetra(id, letra) { revisar(await sb.rpc('guardar_letra', { cancion: id, texto: letra })) },
   async guardarLetraSet(item, letra) { revisar(await sb.rpc('guardar_letra_set', { item, texto: letra })) },
+  async guardarEstructura(item, partes) { revisar(await sb.rpc('guardar_estructura', { item, partes })) },
   async borrar(tabla, id) {
     const filas = revisar(await sb.from(tabla).delete().eq(tabla === 'miembros' ? 'correo' : 'id', id).select())
     if (!(filas as unknown[]).length) throw new Error('No se pudo borrar.')

@@ -39,4 +39,5 @@ export interface Backend {
   ponerEnEquipo(equipo: string, correo: string, como: 'lider' | 'integrante' | null): Promise<void>
   guardarLetra(id: string, letra: string): Promise<void>
   guardarLetraSet(item: string, letra: string | null): Promise<void>
+  guardarEstructura(item: string, partes: Parte[]): Promise<void>
 }

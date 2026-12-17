@@ -20,7 +20,7 @@ export function EquipoVista() {
           {equipos.length
             ? <ul className="lista">{equipos.map(e => <li key={e.id} className="miembro"><b className="texto">{e.nombre}</b><span className="puesta">{dirige(e.id) ? 'Líder' : 'Integrante'}</span></li>)}</ul>
             : <p>Todavía no estás en ningún equipo. Pídele a un admin que te agregue.</p>}
-          {instrumentos.length > 0 && <p>Tocas: {nombresDe(instrumentos).join(', ')}.</p>}
+          {instrumentos.length > 0 && <p>Tocas: {nombresDe(instrumentos).join(', ')}.{instrumentos.includes('bateria') && ' Puedes cambiar la estructura de las canciones en los setlists de tus equipos.'}</p>}
           {editaCharts && <p>Puedes crear y editar charts para todos los equipos.</p>}
         </>
       )}
@@ -153,7 +153,7 @@ function Persona({ m, abierta, abrir, hacer }: PersonaProps) {
           <p className="ayuda">{m.correo}</p>
           <label>Nombre<Campo valor={m.nombre} guardar={v => cambiar({ nombre: v.trim() })} /></label>
           <div role="group" aria-label="Qué toca">
-            <p className="ayuda">Qué toca. La batería parte viendo la estructura, y la voz, la letra.</p>
+            <p className="ayuda">Qué toca. La voz parte viendo la letra. La batería parte viendo la estructura y puede cambiarla en los setlists de sus equipos.</p>
             <div className="fichas">
               {INSTRUMENTOS.map(([id, nombre]) => {
                 const toca = m.instrumentos.includes(id)
