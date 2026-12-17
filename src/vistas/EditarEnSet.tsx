@@ -10,14 +10,14 @@ interface Props { s: Setlist; i: Item; c: Cancion; volver: string }
 
 /** Edita el chart o la letra de una canción desde un setlist y pregunta dónde guardar. */
 export function EditarEnSet({ setlist, item, que, desde }: { setlist: string; item: string; que: 'chart' | 'letra'; desde?: string }) {
-  const { setlists, items, canciones, admin, sinRed } = useEstado()
+  const { setlists, items, canciones, dirige, editaCharts, sinRed } = useEstado()
   const s = setlists.find(x => x.id === setlist)
   const i = items.find(x => x.id === item && x.setlist_id === setlist)
   const c = canciones.find(x => x.id === i?.cancion_id)
   const volver = desde === 'preparar' ? `#/setlist/${setlist}` : `#/setlist/${setlist}/tocar/${item}`
   const falta = !s || !i || !c ? 'Esta canción ya no está en el setlist.'
     : sinRed ? 'Necesitas internet para editar.'
-      : que === 'chart' && !admin ? 'Solo un admin puede editar charts.' : ''
+      : que === 'chart' && !dirige(s.equipo_id) && !(editaCharts && i.chart == null) ? 'No tienes permiso para editar este chart.' : ''
   if (falta || !s || !i || !c) return (
     <main>
       <a className="volver" href={s ? volver : '#/setlists'}><Icono n="atras" />Volver</a>
@@ -28,7 +28,7 @@ export function EditarEnSet({ setlist, item, que, desde }: { setlist: string; it
 }
 
 function ChartEnSet({ s, i, c, volver }: Props) {
-  const { guardarItems, guardarCancion } = useEstado()
+  const { guardarItems, guardarCancion, dirige, editaCharts } = useEstado()
   const [inicial] = useState(() => { const e = enSet(c, i); return chartEnTono(e.chart, e.tono, i.tono) })
   const ch = useChartEditable(inicial)
   const [eligiendo, setEligiendo] = useState(false)
@@ -56,7 +56,7 @@ function ChartEnSet({ s, i, c, volver }: Props) {
       <p className="ayuda">Toca un compás para cambiar sus acordes, o el nombre de una sección para editarla.</p>
       {i.estructura.length > 0 && <p className="ayuda">Este set tiene una estructura: si agregas una sección, súmala también ahí para que aparezca.</p>}
       <EditorChart id={c.id} secs={ch.secs} cambiar={ch.cambiar} tono={i.tono} compas={c.compas} />
-      {eligiendo && <Donde s={s} c={c} que="chart" enEste={enEste} general={general} cerrar={() => setEligiendo(false)}
+      {eligiendo && <Donde s={s} c={c} que="chart" enEste={dirige(s.equipo_id) && enEste} general={editaCharts && general} cerrar={() => setEligiendo(false)}
         detalle={i.tono !== c.tono ? `Queda escrito en ${c.tono}, el tono de la canción.` : ''} />}
     </main>
   )
@@ -92,7 +92,8 @@ const Propia = ({ que, usar }: { que: 'chart' | 'letra'; usar(): void }) => (
 
 interface DondeProps {
   s: Setlist; c: Cancion; que: 'chart' | 'letra'; detalle?: string
-  enEste(): Promise<void>; general(): Promise<void>; cerrar(): void
+  /** false: no tiene permiso para guardar ahí. */
+  enEste: false | (() => Promise<void>); general: false | (() => Promise<void>); cerrar(): void
 }
 
 function Donde({ s, c, que, detalle, enEste, general, cerrar }: DondeProps) {
@@ -101,14 +102,14 @@ function Donde({ s, c, que, detalle, enEste, general, cerrar }: DondeProps) {
   return (
     <Ventana titulo="¿Dónde lo guardo?" cerrar={cerrar} chica>
       <div className="donde">
-        <button disabled={guardando} onClick={hacer(enEste)}>
+        {enEste && <button disabled={guardando} onClick={hacer(enEste)}>
           <b>Solo en este set</b>
           <small>{s.nombre}. {que === 'chart' ? 'El chart' : 'La letra'} de la canción no cambia.</small>
-        </button>
-        <button disabled={guardando} onClick={hacer(general)}>
-          <b>En la canción, para todos</b>
+        </button>}
+        {general && <button disabled={guardando} onClick={hacer(general)}>
+          <b>En la canción, para todos los equipos</b>
           <small>Cambia “{c.titulo}” en Canciones y en los sets que no tengan su propia versión. {detalle}</small>
-        </button>
+        </button>}
       </div>
     </Ventana>
   )

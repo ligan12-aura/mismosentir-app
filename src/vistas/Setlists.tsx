@@ -4,50 +4,53 @@ import type { Setlist } from '../lib/tipos'
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
+/** Los setlists de cada equipo por separado. */
 export function Setlists() {
-  const { setlists, items, canciones, admin, guardarSetlist } = useEstado()
+  const { setlists, items, canciones, equipos, admin, dirige, guardarSetlist } = useEstado()
   const hoy = iso(new Date())
-  const proximos = setlists.filter(s => !s.fecha || s.fecha >= hoy).sort((a, b) => (a.fecha ?? '9').localeCompare(b.fecha ?? '9'))
-  const pasados = setlists.filter(s => s.fecha && s.fecha < hoy).sort((a, b) => b.fecha!.localeCompare(a.fecha!))
 
-  const crear = async () => {
+  const crear = async (equipo_id: string) => {
     const d = new Date()
     d.setDate(d.getDate() + ((7 - d.getDay()) % 7)) // el próximo domingo
     const id = nuevoId()
-    if (await guardarSetlist({ id, nombre: 'Domingo', fecha: iso(d) })) location.hash = `#/setlist/${id}`
+    if (await guardarSetlist({ id, nombre: 'Domingo', fecha: iso(d), equipo_id })) location.hash = `#/setlist/${id}`
   }
   const titulos = (s: Setlist) => items
     .filter(i => i.setlist_id === s.id)
     .sort((a, b) => a.posicion - b.posicion)
     .map(i => canciones.find(c => c.id === i.cancion_id)?.titulo)
     .filter(Boolean).join(', ') || 'Sin canciones'
-
-  const grupo = (titulo: string, l: Setlist[]) => l.length > 0 && (
-    <>
-      <h2 className="grupo">{titulo}</h2>
-      <ul className="lista dos">
-        {l.map(s => (
-          <li key={s.id}>
-            <a href={`#/setlist/${s.id}${admin ? '' : '/tocar'}`}>
-              <span className="texto"><b>{s.nombre}</b><small>{fechaLarga(s.fecha)}</small><small>{titulos(s)}</small></span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </>
+  const lista = (l: Setlist[]) => (
+    <ul className="lista dos">
+      {l.map(s => (
+        <li key={s.id}>
+          <a href={`#/setlist/${s.id}${dirige(s.equipo_id) ? '' : '/tocar'}`}>
+            <span className="texto"><b>{s.nombre}</b><small>{fechaLarga(s.fecha)}</small><small>{titulos(s)}</small></span>
+          </a>
+        </li>
+      ))}
+    </ul>
   )
   return (
     <main>
-      <header className="titulo">
-        <h1>Setlists</h1>
-        {admin && <button className="boton" onClick={crear}><Icono n="mas" />Nuevo</button>}
-      </header>
-      {grupo('Próximos', proximos)}
-      {grupo('Anteriores', pasados)}
-      {!setlists.length && (
-        <p className="vacio">
-          {admin ? 'Crea el primero con “Nuevo”: agregas las canciones en orden, con el tono y la estructura de ese día.' : 'Todavía no hay setlists.'}
-        </p>
+      <header className="titulo"><h1>Setlists</h1></header>
+      {equipos.map(e => {
+        const suyos = setlists.filter(s => s.equipo_id === e.id)
+        const proximos = suyos.filter(s => !s.fecha || s.fecha >= hoy).sort((a, b) => (a.fecha ?? '9').localeCompare(b.fecha ?? '9'))
+        const pasados = suyos.filter(s => s.fecha && s.fecha < hoy).sort((a, b) => b.fecha!.localeCompare(a.fecha!))
+        return (
+          <section key={e.id} className="de-equipo" aria-label={e.nombre}>
+            <header>
+              <h2>{e.nombre}</h2>
+              {dirige(e.id) && <button className="boton" aria-label={`Nuevo setlist de ${e.nombre}`} onClick={() => crear(e.id)}><Icono n="mas" />Nuevo</button>}
+            </header>
+            {proximos.length ? lista(proximos) : <p className="vacio">{dirige(e.id) ? 'Nada próximo. Crea uno con “Nuevo”.' : 'No hay setlists próximos.'}</p>}
+            {pasados.length > 0 && <details><summary>Anteriores ({pasados.length})</summary>{lista(pasados)}</details>}
+          </section>
+        )
+      })}
+      {!equipos.length && (
+        <p className="vacio">{admin ? <>Crea el primer equipo en <a href="#/equipo">Equipos</a>.</> : 'Todavía no estás en ningún equipo. Pídele a un admin que te agregue.'}</p>
       )}
     </main>
   )

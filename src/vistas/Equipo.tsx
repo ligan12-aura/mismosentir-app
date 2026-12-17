@@ -1,67 +1,25 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Icono } from '../Piezas'
-import { useEstado } from '../lib/estado'
-import type { Backend, Miembro, Rol } from '../lib/tipos'
+import { Campo, Icono } from '../Piezas'
+import { nuevoId, useEstado } from '../lib/estado'
+import type { Backend, Equipo, Miembro } from '../lib/tipos'
 
 declare global { interface Window { ponerApariencia(a: string): void } }
 
 const APARIENCIAS = [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']]
-const VACIO: Miembro = { correo: '', nombre: '', rol: 'equipo' }
 
-export function Equipo() {
-  const { admin, correo, salir, api, avisar } = useEstado()
-  const [lista, setLista] = useState<Miembro[]>([])
-  const [nuevo, setNuevo] = useState(VACIO)
+export function EquipoVista() {
+  const { admin, correo, salir, equipos, dirige, editaCharts } = useEstado()
   const [apariencia, setApariencia] = useState(() => localStorage.getItem('apariencia') ?? 'auto')
-
-  const hacer = async (f?: (b: Backend) => Promise<void>) => {
-    const b = await api()
-    try { await f?.(b) } catch (e) { avisar((e as Error).message) }
-    try { setLista(await b.miembros()) } catch (e) { avisar((e as Error).message) }
-  }
-  useEffect(() => { if (admin) hacer() }, [admin]) // solo al abrir
-
-  const agregar = (e: FormEvent) => {
-    e.preventDefault()
-    const m = { ...nuevo, correo: nuevo.correo.trim().toLowerCase(), nombre: nuevo.nombre.trim() }
-    if (lista.some(x => x.correo === m.correo)) { avisar('Ese correo ya está en el equipo.'); return }
-    hacer(async b => { await b.guardar('miembros', [m]); setNuevo(VACIO) })
-  }
-  const quitar = (m: Miembro) => {
-    if (confirm(`¿Quitar a ${m.nombre || m.correo}? Ya no podrá entrar.`)) hacer(b => b.borrar('miembros', m.correo))
-  }
   return (
     <main>
-      <header className="titulo"><h1>{admin ? 'Equipo' : 'Cuenta'}</h1></header>
-      {admin && (
+      <header className="titulo"><h1>{admin ? 'Equipos' : 'Cuenta'}</h1></header>
+      {admin ? <Administrar /> : (
         <>
-          <p>Cada persona entra con su cuenta de Google. El equipo ve los charts y setlists, y puede editar las letras. Un admin además edita todo lo demás y maneja esta lista.</p>
-          <ul className="lista">
-            {lista.map(m => (
-              <li key={m.correo} className="miembro">
-                <span className="texto"><b>{m.nombre || m.correo}</b>{m.nombre && <small>{m.correo}</small>}</span>
-                {m.correo === correo.toLowerCase() ? <span className="puesta">Admin, eres tú</span> : (
-                  <>
-                    <select aria-label={`Rol de ${m.nombre || m.correo}`} value={m.rol}
-                      onChange={e => { const rol = e.target.value as Rol; hacer(b => b.guardar('miembros', [{ ...m, rol }])) }}>
-                      <option value="equipo">Equipo</option><option value="admin">Admin</option>
-                    </select>
-                    <button className="solo" aria-label={`Quitar a ${m.nombre || m.correo}`} onClick={() => quitar(m)}><Icono n="basura" /></button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-          <form className="nuevo" onSubmit={agregar}>
-            <label>Nombre<input value={nuevo.nombre} onChange={e => setNuevo({ ...nuevo, nombre: e.target.value })} /></label>
-            <label>Correo Gmail<input type="email" required autoCapitalize="none" value={nuevo.correo} onChange={e => setNuevo({ ...nuevo, correo: e.target.value })} /></label>
-            <label>Rol
-              <select value={nuevo.rol} onChange={e => setNuevo({ ...nuevo, rol: e.target.value as Rol })}>
-                <option value="equipo">Equipo</option><option value="admin">Admin</option>
-              </select>
-            </label>
-            <button className="principal">Agregar al equipo</button>
-          </form>
+          <h2 className="grupo">Tus equipos</h2>
+          {equipos.length
+            ? <ul className="lista">{equipos.map(e => <li key={e.id} className="miembro"><b className="texto">{e.nombre}</b><span className="puesta">{dirige(e.id) ? 'Líder' : 'Integrante'}</span></li>)}</ul>
+            : <p>Todavía no estás en ningún equipo. Pídele a un admin que te agregue.</p>}
+          {editaCharts && <p>Puedes crear y editar charts para todos los equipos.</p>}
         </>
       )}
       <h2 className="grupo">En este dispositivo</h2>
@@ -77,5 +35,147 @@ export function Equipo() {
         <p>Entraste como {correo}. <button className="enlace" onClick={salir}>Cerrar sesión</button></p>
       </div>
     </main>
+  )
+}
+
+function Administrar() {
+  const { equipos, setlists, guardarEquipo, borrar, api, avisar } = useEstado()
+  const [lista, setLista] = useState<Miembro[]>([])
+  const [abierta, setAbierta] = useState<string | null>(null)
+  const [equipo, setEquipo] = useState('')
+  const [nuevo, setNuevo] = useState({ nombre: '', correo: '', equipo: '', lider: false })
+
+  const hacer = async (f?: (b: Backend) => Promise<void>) => {
+    const b = await api()
+    try { await f?.(b) } catch (e) { avisar((e as Error).message) }
+    try { setLista(await b.miembros()) } catch (e) { avisar((e as Error).message) }
+  }
+  useEffect(() => { hacer() }, []) // solo al abrir
+
+  const crearEquipo = async (e: FormEvent) => {
+    e.preventDefault()
+    const nombre = equipo.trim()
+    if (equipos.some(x => x.nombre.toLowerCase() === nombre.toLowerCase())) { avisar('Ya hay un equipo con ese nombre.'); return }
+    if (nombre && await guardarEquipo({ id: nuevoId(), nombre })) setEquipo('')
+  }
+  const borrarEquipo = async (e: Equipo) => {
+    if (setlists.some(s => s.equipo_id === e.id)) { avisar(`Borra primero los setlists de ${e.nombre}.`); return }
+    if (confirm(`¿Borrar el equipo "${e.nombre}"? Sus integrantes siguen teniendo acceso a la app.`) && await borrar('equipos', e.id)) hacer()
+  }
+  const agregar = (e: FormEvent) => {
+    e.preventDefault()
+    const correo = nuevo.correo.trim().toLowerCase()
+    if (lista.some(x => x.correo === correo)) { avisar('Esa persona ya está en la lista.'); setAbierta(correo); return }
+    const en = nuevo.equipo || equipos[0]?.id
+    hacer(async b => {
+      await b.guardar('miembros', [{ correo, nombre: nuevo.nombre.trim() }])
+      setNuevo({ nombre: '', correo: '', equipo: nuevo.equipo, lider: false })
+      if (en) await b.ponerEnEquipo(en, correo, nuevo.lider ? 'lider' : 'integrante')
+    })
+  }
+  return (
+    <>
+      <ul className="lista">
+        {equipos.map(e => {
+          const suyos = lista.filter(m => m.equipos.some(x => x.equipo_id === e.id)).length
+          return (
+            <li key={e.id} className="miembro">
+              <Campo valor={e.nombre} aria-label="Nombre del equipo" guardar={v => v.trim() && guardarEquipo({ ...e, nombre: v.trim() })} />
+              <small className="puesta">{suyos === 1 ? '1 persona' : `${suyos} personas`}</small>
+              <button className="solo" aria-label={`Borrar ${e.nombre}`} onClick={() => borrarEquipo(e)}><Icono n="basura" /></button>
+            </li>
+          )
+        })}
+      </ul>
+      <form className="agregar-equipo" onSubmit={crearEquipo}>
+        <input value={equipo} onChange={e => setEquipo(e.target.value)} placeholder="Nombre del equipo nuevo" aria-label="Nombre del equipo nuevo" />
+        <button disabled={!equipo.trim()}><Icono n="mas" />Crear</button>
+      </form>
+
+      <h2 className="grupo">Personas</h2>
+      <p className="ayuda">Todos ven las canciones y pueden editar las letras. Toca a una persona para cambiar sus equipos y permisos.</p>
+      <ul className="lista">
+        {lista.map(m => (
+          <Persona key={m.correo} m={m} abierta={abierta === m.correo} abrir={() => setAbierta(abierta === m.correo ? null : m.correo)} hacer={hacer} />
+        ))}
+      </ul>
+
+      <h2 className="grupo">Agregar persona</h2>
+      <form className="nuevo" onSubmit={agregar}>
+        <label>Nombre<input value={nuevo.nombre} onChange={e => setNuevo({ ...nuevo, nombre: e.target.value })} /></label>
+        <label>Correo Gmail<input type="email" required autoCapitalize="none" value={nuevo.correo} onChange={e => setNuevo({ ...nuevo, correo: e.target.value })} /></label>
+        {equipos.length > 0 && (
+          <>
+            <label>Equipo
+              <select value={nuevo.equipo || equipos[0].id} onChange={e => setNuevo({ ...nuevo, equipo: e.target.value })}>
+                {equipos.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+              </select>
+            </label>
+            <label>En el equipo es
+              <select value={nuevo.lider ? 'lider' : 'integrante'} onChange={e => setNuevo({ ...nuevo, lider: e.target.value === 'lider' })}>
+                <option value="integrante">Integrante</option><option value="lider">Líder</option>
+              </select>
+            </label>
+          </>
+        )}
+        <button className="principal">Agregar persona</button>
+      </form>
+    </>
+  )
+}
+
+interface PersonaProps { m: Miembro; abierta: boolean; abrir(): void; hacer(f: (b: Backend) => Promise<void>): void }
+
+function Persona({ m, abierta, abrir, hacer }: PersonaProps) {
+  const { correo, equipos } = useEstado()
+  const yo = m.correo === correo.toLowerCase()
+  const quien = m.nombre || m.correo
+  const cambiar = (x: Partial<Pick<Miembro, 'nombre' | 'rol' | 'charts'>>) =>
+    hacer(b => b.guardar('miembros', [{ correo: m.correo, nombre: m.nombre, rol: m.rol, charts: m.charts, ...x }]))
+  const en = (id: string) => { const p = m.equipos.find(x => x.equipo_id === id); return p ? (p.lider ? 'lider' : 'integrante') : '' }
+  const resumen = [
+    m.rol === 'admin' && 'Admin',
+    ...equipos.filter(e => en(e.id)).map(e => (en(e.id) === 'lider' ? `${e.nombre} (líder)` : e.nombre)),
+    m.charts && m.rol !== 'admin' && 'Edita charts',
+  ].filter(Boolean).join(' · ') || 'Sin equipo'
+  return (
+    <li className="persona">
+      <button aria-expanded={abierta} onClick={abrir}>
+        <span className="texto"><b>{quien}{yo && ' (tú)'}</b><small>{resumen}</small></span>
+        <Icono n={abierta ? 'arriba' : 'abajo'} />
+      </button>
+      {abierta && (
+        <div className="permisos">
+          <p className="ayuda">{m.correo}</p>
+          <label>Nombre<Campo valor={m.nombre} guardar={v => cambiar({ nombre: v.trim() })} /></label>
+          {equipos.map(e => (
+            <label key={e.id} className="fila">{e.nombre}
+              <select value={en(e.id)} onChange={x => { const v = x.target.value as '' | 'lider' | 'integrante'; hacer(b => b.ponerEnEquipo(e.id, m.correo, v || null)) }}>
+                <option value="">No está</option>
+                <option value="integrante">Integrante</option>
+                <option value="lider">Líder: crea setlists</option>
+              </select>
+            </label>
+          ))}
+          <label className="marcar">
+            <input type="checkbox" checked={m.charts || m.rol === 'admin'} disabled={m.rol === 'admin'} onChange={e => cambiar({ charts: e.target.checked })} />
+            <span>Editor de charts<small>Crea y edita canciones para todos los equipos</small></span>
+          </label>
+          <label className="marcar">
+            <input type="checkbox" checked={m.rol === 'admin'} disabled={yo}
+              onChange={e => {
+                const rol = e.target.checked ? 'admin' : 'equipo'
+                if (rol === 'equipo' || confirm(`¿Hacer admin a ${quien}? Podrá ver y cambiar todo, también quitar personas.`)) cambiar({ rol })
+              }} />
+            <span>Admin<small>Ve todos los equipos y puede cambiar todo</small></span>
+          </label>
+          {!yo && (
+            <button className="peligro" onClick={() => {
+              if (confirm(`¿Quitar a ${quien}? Ya no podrá entrar a la app.`)) hacer(b => b.borrar('miembros', m.correo))
+            }}>Quitar de la app</button>
+          )}
+        </div>
+      )}
+    </li>
   )
 }

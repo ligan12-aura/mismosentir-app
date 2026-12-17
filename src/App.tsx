@@ -5,7 +5,7 @@ import { CancionVista } from './vistas/Cancion'
 import { EditarCancion } from './vistas/EditarCancion'
 import { EditarLetra } from './vistas/EditarLetra'
 import { EditarEnSet } from './vistas/EditarEnSet'
-import { Equipo } from './vistas/Equipo'
+import { EquipoVista } from './vistas/Equipo'
 import { SetlistVista } from './vistas/Setlist'
 import { Setlists } from './vistas/Setlists'
 import { Tocar } from './vistas/Tocar'
@@ -32,7 +32,7 @@ export function App() {
     <main className="portada">
       <img src="./icono.svg" alt="" width="72" height="72" />
       <h1>mismosentir</h1>
-      <p>Charts y setlists del equipo de alabanza.</p>
+      <p>Charts y setlists para equipos de alabanza.</p>
       <button className="principal" onClick={e.entrar}>Entrar con Google</button>
       <a href="./privacidad.html">Privacidad</a>
       {aviso}
@@ -41,7 +41,7 @@ export function App() {
   if (e.fase === 'sin-permiso') return (
     <main className="portada">
       <h1>Falta tu acceso</h1>
-      <p><b>{e.correo}</b> todavía no está en el equipo. Pídele a un admin que agregue este correo y vuelve a entrar.</p>
+      <p><b>{e.correo}</b> todavía no tiene acceso. Pídele a un admin que agregue este correo y vuelve a entrar.</p>
       <button className="principal" onClick={e.salir}>Entrar con otra cuenta</button>
       {aviso}
     </main>
@@ -57,7 +57,7 @@ export function App() {
   else if (a === 'setlist') vista = <SetlistVista key={id} id={id} />
   else {
     menu = true
-    vista = a === 'setlists' ? <Setlists /> : a === 'equipo' ? <Equipo /> : <Canciones />
+    vista = a === 'setlists' ? <Setlists /> : a === 'equipo' ? <EquipoVista /> : <Canciones />
   }
   const en = (x: string) => ((a === 'setlists' || a === 'equipo' ? a : '') === x ? 'page' as const : undefined)
   return (
@@ -66,7 +66,7 @@ export function App() {
         <nav className="menu" aria-label="Principal">
           <a href="#/" aria-current={en('')}>Canciones</a>
           <a href="#/setlists" aria-current={en('setlists')}>Setlists</a>
-          <a href="#/equipo" aria-current={en('equipo')}>{e.admin ? 'Equipo' : 'Cuenta'}</a>
+          <a href="#/equipo" aria-current={en('equipo')}>{e.admin ? 'Equipos' : 'Cuenta'}</a>
         </nav>
       )}
       {e.sinRed && <p className="sin-red">Sin internet. Estás viendo la última copia guardada.</p>}

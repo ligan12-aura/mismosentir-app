@@ -5,7 +5,7 @@ import { Icono, Tono, usePantallaEncendida, useVista } from '../Piezas'
 import { useEstado } from '../lib/estado'
 
 export function CancionVista({ id }: { id: string }) {
-  const { canciones, admin, sinRed } = useEstado()
+  const { canciones, editaCharts, sinRed } = useEstado()
   const c = canciones.find(x => x.id === id)
   const [elegido, setElegido] = useState<string | null>(null)
   const { vista, tam, modo, tamano } = useVista()
@@ -35,7 +35,7 @@ export function CancionVista({ id }: { id: string }) {
           {tamano}
           {vista === 'letra'
             ? !sinRed && <a className="boton" href={`#/cancion/${id}/letra`}><Icono n="lapiz" />Editar</a>
-            : admin && <a className="boton" href={`#/cancion/${id}/editar`}><Icono n="lapiz" />Editar</a>}
+            : editaCharts && <a className="boton" href={`#/cancion/${id}/editar`}><Icono n="lapiz" />Editar</a>}
         </div>
         {c.nota && <p className="nota">{c.nota}</p>}
       </header>

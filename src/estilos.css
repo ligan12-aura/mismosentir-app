@@ -78,6 +78,18 @@ main { max-width: 1080px; margin: 0 auto; padding: calc(16px + var(--sup)) var(-
 .lista em { color: var(--error); font-style: normal; }
 .llave { font-weight: 700; color: var(--tinta); text-align: right; flex: none; }
 .puesta { color: var(--tinta); font-size: .9rem; font-weight: 600; flex: none; }
+.miembro input { flex: 1; min-width: 0; }
+.agregar-equipo { display: flex; gap: 8px; margin: 12px 0 8px; }
+.agregar-equipo input { flex: 1; min-width: 0; }
+.permisos { display: grid; gap: 12px; padding: 0 4px 18px; }
+.permisos label.fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 10px; color: var(--texto); overflow-wrap: anywhere; }
+.marcar { display: flex; align-items: center; gap: 12px; min-height: 48px; color: var(--texto); }
+.marcar input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--tinta); }
+.marcar small { display: block; color: var(--suave); }
+.lista .permisos .peligro { justify-self: start; margin: 0; }
+.de-equipo { margin-bottom: 30px; }
+.de-equipo > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 2px solid var(--tinta); }
+.de-equipo > header h2 { font-size: 1.25rem; min-width: 0; overflow-wrap: anywhere; }
 .miembro { display: flex; align-items: center; gap: 8px; padding: 8px 0; min-height: 60px; }
 .miembro .texto { flex: 1; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
 .miembro select { width: auto; }
@@ -249,7 +261,8 @@ dialog::backdrop { background: rgb(8 14 26 / .55); }
   .lista.dos { columns: 2; column-gap: 40px; }
   .lista.dos li { break-inside: avoid; }
   .buscar { max-width: 420px; }
-  .nuevo { grid-template-columns: 1fr 1.4fr auto auto; align-items: end; }
+  .nuevo { grid-template-columns: 1fr 1fr; align-items: end; }
+  .nuevo button { justify-self: start; }
   .cancion { grid-template-columns: auto 1fr auto auto; }
   .acciones { grid-column: 3; grid-row: 1; }
   .cancion .numero { grid-column: 1; grid-row: 1; }

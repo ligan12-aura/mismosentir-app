@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { usePreferencia } from './lib/estado'
 import { TONOS, semitonoDe } from './lib/musica'
 
@@ -29,6 +29,19 @@ export function Tono({ valor, cambiar, etiqueta = 'Tono' }: { valor: string; cam
       </select>
       <button onClick={() => mover(1)} aria-label="Subir medio tono"><Icono n="mas" /></button>
     </div>
+  )
+}
+
+type CampoProps = { valor: string; guardar(v: string): void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>
+
+/** Campo que guarda al salir de él, no en cada tecla. */
+export function Campo({ valor, guardar, ...resto }: CampoProps) {
+  const [v, set] = useState(valor)
+  const [previo, setPrevio] = useState(valor)
+  if (previo !== valor) { setPrevio(valor); set(valor) }
+  return (
+    <input {...resto} value={v} onChange={e => set(e.target.value)} onBlur={() => v !== valor && guardar(v)}
+      onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
   )
 }
 

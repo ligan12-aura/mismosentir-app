@@ -2,7 +2,8 @@ export interface Cancion {
   id: string; titulo: string; artista: string; tono: string; compas: string
   bpm: number | null; etiqueta: string; nota: string; chart: string; letra: string
 }
-export interface Setlist { id: string; nombre: string; fecha: string | null }
+export interface Setlist { id: string; nombre: string; fecha: string | null; equipo_id: string }
+export interface Equipo { id: string; nombre: string }
 /** Una parte de la estructura. cancion_id indica que viene de otra canción. */
 export interface Parte { seccion: string; veces: number; nota: string; cancion_id: string | null }
 export interface Item {
@@ -12,11 +13,17 @@ export interface Item {
   chart?: string | null; chart_tono?: string | null; letra?: string | null
 }
 export type Rol = 'admin' | 'equipo'
-export interface Miembro { correo: string; nombre: string; rol: Rol }
-export interface Todo { canciones: Cancion[]; setlists: Setlist[]; items: Item[] }
+export interface Miembro {
+  correo: string; nombre: string; rol: Rol
+  /** Puede crear y editar canciones para todos. */
+  charts: boolean
+  equipos: { equipo_id: string; lider: boolean }[]
+}
+export interface Todo { canciones: Cancion[]; setlists: Setlist[]; items: Item[]; equipos: Equipo[] }
 
-export type Tabla = 'canciones' | 'setlists' | 'setlist_canciones' | 'miembros'
-export interface Sesion { correo: string; rol: Rol | null }
+export type Tabla = 'canciones' | 'setlists' | 'setlist_canciones' | 'miembros' | 'equipos'
+/** lidera: equipos cuyos setlists puede editar. */
+export interface Sesion { correo: string; rol: Rol | null; charts: boolean; lidera: string[] }
 
 export interface Backend {
   sesion(): Promise<Sesion | null>
@@ -26,6 +33,8 @@ export interface Backend {
   miembros(): Promise<Miembro[]>
   guardar(tabla: Tabla, filas: object[]): Promise<void>
   borrar(tabla: Tabla, id: string): Promise<void>
+  /** Null lo saca del equipo. */
+  ponerEnEquipo(equipo: string, correo: string, como: 'lider' | 'integrante' | null): Promise<void>
   guardarLetra(id: string, letra: string): Promise<void>
   guardarLetraSet(item: string, letra: string | null): Promise<void>
 }

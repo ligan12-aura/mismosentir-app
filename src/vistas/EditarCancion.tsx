@@ -12,7 +12,7 @@ const NUEVA: Omit<Cancion, 'id'> = {
 }
 
 export function EditarCancion({ id }: { id: string }) {
-  const { canciones, admin, guardarCancion, borrar, avisar } = useEstado()
+  const { canciones, admin, editaCharts, guardarCancion, borrar, avisar } = useEstado()
   const original = canciones.find(x => x.id === id)
   const [inicial] = useState<Cancion>(() => original ?? { id: nuevoId(), ...NUEVA })
   const [c, setC] = useState(inicial)
@@ -21,7 +21,7 @@ export function EditarCancion({ id }: { id: string }) {
   const cambiada = JSON.stringify(c) !== JSON.stringify(inicial) || ch.cambiado
   useAvisoSalida(cambiada)
 
-  if (!admin || (id !== 'nueva' && !original)) return (
+  if (!editaCharts || (id !== 'nueva' && !original)) return (
     <main>
       <a className="volver" href="#/"><Icono n="atras" />Canciones</a>
       <p className="vacio">No puedes editar esta canción.</p>
@@ -55,7 +55,7 @@ export function EditarCancion({ id }: { id: string }) {
             <label>Bpm<input inputMode="numeric" value={c.bpm ?? ''} onChange={e => poner({ bpm: Number(e.target.value.replace(/\D/g, '')) || null })} /></label>
           </div>
           <label>Nota<input value={c.nota} onChange={e => poner({ nota: e.target.value })} /></label>
-          {original && <button type="button" className="peligro" onClick={eliminar}>Borrar canción</button>}
+          {original && admin && <button type="button" className="peligro" onClick={eliminar}>Borrar canción</button>}
         </form>
       </details>
       <p className="ayuda">Toca un compás para cambiar sus acordes, o el nombre de una sección para editarla.</p>

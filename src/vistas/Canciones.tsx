@@ -29,13 +29,13 @@ export const Detalle = ({ c }: { c: Cancion }) => (
 )
 
 export function Canciones() {
-  const { admin } = useEstado()
+  const { editaCharts } = useEstado()
   const { lista, campo } = useBusqueda()
   return (
     <main>
       <header className="titulo">
         <h1>Canciones</h1>
-        {admin && <a className="boton" href="#/cancion/nueva"><Icono n="mas" />Nueva</a>}
+        {editaCharts && <a className="boton" href="#/cancion/nueva"><Icono n="mas" />Nueva</a>}
       </header>
       {campo}
       <ul className="lista dos">

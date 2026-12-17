@@ -1,24 +1,11 @@
-import { useState, type InputHTMLAttributes } from 'react'
+import { useState } from 'react'
 import { tipoSeccion } from '../Chart'
-import { Icono, Tono, Ventana } from '../Piezas'
+import { Campo, Icono, Tono, Ventana } from '../Piezas'
 import { leerChart } from '../lib/chart'
 import { nuevoId, useEstado } from '../lib/estado'
 import { enSet } from '../lib/set'
 import type { Item, Parte, Setlist } from '../lib/tipos'
 import { Detalle, useBusqueda } from './Canciones'
-
-type CampoProps = { valor: string; guardar(v: string): void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>
-
-/** Campo que guarda al salir de él, no en cada tecla. */
-function Campo({ valor, guardar, ...resto }: CampoProps) {
-  const [v, set] = useState(valor)
-  const [previo, setPrevio] = useState(valor)
-  if (previo !== valor) { setPrevio(valor); set(valor) }
-  return (
-    <input {...resto} value={v} onChange={e => set(e.target.value)} onBlur={() => v !== valor && guardar(v)}
-      onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
-  )
-}
 
 function mover<T>(l: T[], i: number, d: number): T[] {
   const n = [...l]
@@ -27,11 +14,11 @@ function mover<T>(l: T[], i: number, d: number): T[] {
 }
 
 export function SetlistVista({ id }: { id: string }) {
-  const { setlists, items, canciones, admin, guardarSetlist, guardarItems, borrar } = useEstado()
+  const { setlists, items, canciones, equipos, dirige, guardarSetlist, guardarItems, borrar } = useEstado()
   const [agregando, setAgregando] = useState(false)
   const [abierta, setAbierta] = useState<string | null>(null)
   const s = setlists.find(x => x.id === id)
-  if (!s || !admin) return (
+  if (!s || !dirige(s.equipo_id)) return (
     <main>
       <a className="volver" href="#/setlists"><Icono n="atras" />Setlists</a>
       <p className="vacio">{s ? <a href={`#/setlist/${id}/tocar`}>Ver este setlist</a> : 'Este setlist ya no existe.'}</p>
@@ -50,7 +37,7 @@ export function SetlistVista({ id }: { id: string }) {
     <main>
       <div className="barra">
         <a className="solo" href="#/setlists" aria-label="Volver a setlists"><Icono n="atras" /></a>
-        <b className="crece">Preparar setlist</b>
+        <b className="crece">{equipos.find(e => e.id === s.equipo_id)?.nombre}</b>
         {lista.length > 0 && <a className="principal" href={`#/setlist/${id}/tocar`}><Icono n="tocar" />Tocar</a>}
       </div>
       <div className="datos">

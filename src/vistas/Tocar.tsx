@@ -10,8 +10,9 @@ import { Tira } from './Setlist'
 interface Props { item: Item; c: Cancion; n: number; vista: string; tam: number; unida: boolean }
 
 function CancionEnVivo({ item, c: cancion, n, vista, tam, unida }: Props) {
-  const { canciones, admin, sinRed } = useEstado()
+  const { canciones, setlists, dirige, editaCharts, sinRed } = useEstado()
   const c = useMemo(() => enSet(cancion, item), [cancion, item])
+  const puedeChart = dirige(setlists.find(s => s.id === item.setlist_id)?.equipo_id) || (editaCharts && item.chart == null)
   const editar = `#/setlist/${item.setlist_id}/${vista === 'letra' ? 'letra' : 'chart'}/${item.id}`
   const bloques = useMemo(
     () => (item.estructura.length ? bloquesDeEstructura(item.estructura, c, canciones) : bloquesDe(c)),
@@ -21,7 +22,7 @@ function CancionEnVivo({ item, c: cancion, n, vista, tam, unida }: Props) {
     <article id={`v-${item.id}`} data-n={n} className={unida ? 'unida' : ''}>
       {unida && <p className="sigue"><Icono n="union" />Sin pausa</p>}
       <header className="encabezado">
-        {(vista === 'letra' ? !sinRed : admin) && (
+        {(vista === 'letra' ? !sinRed : puedeChart) && (
           <a className="solo editar-set" href={editar} aria-label={`Editar ${vista === 'letra' ? 'letra' : 'chart'} de ${c.titulo}`}><Icono n="lapiz" /></a>
         )}
         <h2><span className="numero">{n + 1}</span>{c.titulo}<span className="llave">{item.tono}</span></h2>
@@ -36,7 +37,7 @@ function CancionEnVivo({ item, c: cancion, n, vista, tam, unida }: Props) {
 }
 
 export function Tocar({ id, ir }: { id: string; ir?: string }) {
-  const { setlists, items, canciones, admin } = useEstado()
+  const { setlists, items, canciones, equipos, dirige } = useEstado()
   const { vista, tam, modo, tamano } = useVista()
   const [actual, setActual] = useState(0)
   const indice = useRef<HTMLElement>(null)
@@ -81,7 +82,7 @@ export function Tocar({ id, ir }: { id: string; ir?: string }) {
     <main className="tocar">
       <div className="fijo">
         <div className="barra">
-          <a className="solo" href={admin ? `#/setlist/${id}` : '#/setlists'} aria-label="Volver"><Icono n="atras" /></a>
+          <a className="solo" href={dirige(s.equipo_id) ? `#/setlist/${id}` : '#/setlists'} aria-label="Volver"><Icono n="atras" /></a>
           {modo}
           {tamano}
         </div>
@@ -94,7 +95,7 @@ export function Tocar({ id, ir }: { id: string; ir?: string }) {
           ))}
         </nav>
       </div>
-      <p className="cual-setlist"><b>{s.nombre}</b>{s.fecha && ` · ${fechaLarga(s.fecha)}`}</p>
+      <p className="cual-setlist"><b>{s.nombre}</b>{equipos.length > 1 && ` · ${equipos.find(e => e.id === s.equipo_id)?.nombre}`}{s.fecha && ` · ${fechaLarga(s.fecha)}`}</p>
       {lista.map(({ i, c }, n) => (
         <CancionEnVivo key={i.id} item={i} c={c} n={n} vista={vista} tam={tam} unida={n > 0 && lista[n - 1].i.pegada} />
       ))}
