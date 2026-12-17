@@ -17,13 +17,15 @@ export interface Miembro {
   correo: string; nombre: string; rol: Rol
   /** Puede crear y editar canciones para todos. */
   charts: boolean
+  /** Qué toca; ver lib/instrumentos. */
+  instrumentos: string[]
   equipos: { equipo_id: string; lider: boolean }[]
 }
 export interface Todo { canciones: Cancion[]; setlists: Setlist[]; items: Item[]; equipos: Equipo[] }
 
 export type Tabla = 'canciones' | 'setlists' | 'setlist_canciones' | 'miembros' | 'equipos'
 /** lidera: equipos cuyos setlists puede editar. */
-export interface Sesion { correo: string; rol: Rol | null; charts: boolean; lidera: string[] }
+export interface Sesion { correo: string; rol: Rol | null; charts: boolean; lidera: string[]; instrumentos?: string[] }
 
 export interface Backend {
   sesion(): Promise<Sesion | null>

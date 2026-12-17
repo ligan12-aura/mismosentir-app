@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Campo, Icono } from '../Piezas'
 import { nuevoId, useEstado } from '../lib/estado'
+import { INSTRUMENTOS, nombresDe } from '../lib/instrumentos'
 import type { Backend, Equipo, Miembro } from '../lib/tipos'
 
 declare global { interface Window { ponerApariencia(a: string): void } }
@@ -8,7 +9,7 @@ declare global { interface Window { ponerApariencia(a: string): void } }
 const APARIENCIAS = [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']]
 
 export function EquipoVista() {
-  const { admin, correo, salir, equipos, dirige, editaCharts } = useEstado()
+  const { admin, correo, salir, equipos, dirige, editaCharts, instrumentos } = useEstado()
   const [apariencia, setApariencia] = useState(() => localStorage.getItem('apariencia') ?? 'auto')
   return (
     <main>
@@ -19,6 +20,7 @@ export function EquipoVista() {
           {equipos.length
             ? <ul className="lista">{equipos.map(e => <li key={e.id} className="miembro"><b className="texto">{e.nombre}</b><span className="puesta">{dirige(e.id) ? 'Líder' : 'Integrante'}</span></li>)}</ul>
             : <p>Todavía no estás en ningún equipo. Pídele a un admin que te agregue.</p>}
+          {instrumentos.length > 0 && <p>Tocas: {nombresDe(instrumentos).join(', ')}.</p>}
           {editaCharts && <p>Puedes crear y editar charts para todos los equipos.</p>}
         </>
       )}
@@ -71,6 +73,7 @@ function Administrar() {
       await b.guardar('miembros', [{ correo, nombre: nuevo.nombre.trim() }])
       setNuevo({ nombre: '', correo: '', equipo: nuevo.equipo, lider: false })
       if (en) await b.ponerEnEquipo(en, correo, nuevo.lider ? 'lider' : 'integrante')
+      setAbierta(correo) // para elegir al tiro qué toca
     })
   }
   return (
@@ -130,12 +133,13 @@ function Persona({ m, abierta, abrir, hacer }: PersonaProps) {
   const { correo, equipos } = useEstado()
   const yo = m.correo === correo.toLowerCase()
   const quien = m.nombre || m.correo
-  const cambiar = (x: Partial<Pick<Miembro, 'nombre' | 'rol' | 'charts'>>) =>
-    hacer(b => b.guardar('miembros', [{ correo: m.correo, nombre: m.nombre, rol: m.rol, charts: m.charts, ...x }]))
+  const cambiar = (x: Partial<Pick<Miembro, 'nombre' | 'rol' | 'charts' | 'instrumentos'>>) =>
+    hacer(b => b.guardar('miembros', [{ correo: m.correo, nombre: m.nombre, rol: m.rol, charts: m.charts, instrumentos: m.instrumentos, ...x }]))
   const en = (id: string) => { const p = m.equipos.find(x => x.equipo_id === id); return p ? (p.lider ? 'lider' : 'integrante') : '' }
   const resumen = [
     m.rol === 'admin' && 'Admin',
     ...equipos.filter(e => en(e.id)).map(e => (en(e.id) === 'lider' ? `${e.nombre} (líder)` : e.nombre)),
+    ...nombresDe(m.instrumentos),
     m.charts && m.rol !== 'admin' && 'Edita charts',
   ].filter(Boolean).join(' · ') || 'Sin equipo'
   return (
@@ -148,6 +152,18 @@ function Persona({ m, abierta, abrir, hacer }: PersonaProps) {
         <div className="permisos">
           <p className="ayuda">{m.correo}</p>
           <label>Nombre<Campo valor={m.nombre} guardar={v => cambiar({ nombre: v.trim() })} /></label>
+          <div role="group" aria-label="Qué toca">
+            <p className="ayuda">Qué toca. La batería parte viendo la estructura, y la voz, la letra.</p>
+            <div className="fichas">
+              {INSTRUMENTOS.map(([id, nombre]) => {
+                const toca = m.instrumentos.includes(id)
+                return (
+                  <button key={id} aria-pressed={toca}
+                    onClick={() => cambiar({ instrumentos: toca ? m.instrumentos.filter(x => x !== id) : [...m.instrumentos, id] })}>{nombre}</button>
+                )
+              })}
+            </div>
+          </div>
           {equipos.map(e => (
             <label key={e.id} className="fila">{e.nombre}
               <select value={en(e.id)} onChange={x => { const v = x.target.value as '' | 'lider' | 'integrante'; hacer(b => b.ponerEnEquipo(e.id, m.correo, v || null)) }}>

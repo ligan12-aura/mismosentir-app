@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chart, bloquesDe, bloquesDeEstructura } from '../Chart'
 import { Letra } from '../Letra'
+import { Mapa } from '../Mapa'
 import { Icono, usePantallaEncendida, useVista } from '../Piezas'
 import { fechaLarga, useEstado } from '../lib/estado'
 import { enSet } from '../lib/set'
 import type { Cancion, Item } from '../lib/tipos'
 import { Tira } from './Setlist'
 
-interface Props { item: Item; c: Cancion; n: number; vista: string; tam: number; unida: boolean }
+interface Props { item: Item; c: Cancion; n: number; vista: string; tam: number; unida: boolean; sigue?: string }
 
-function CancionEnVivo({ item, c: cancion, n, vista, tam, unida }: Props) {
+function CancionEnVivo({ item, c: cancion, n, vista, tam, unida, sigue }: Props) {
   const { canciones, setlists, dirige, editaCharts, sinRed } = useEstado()
   const c = useMemo(() => enSet(cancion, item), [cancion, item])
   const puedeChart = dirige(setlists.find(s => s.id === item.setlist_id)?.equipo_id) || (editaCharts && item.chart == null)
@@ -20,17 +21,18 @@ function CancionEnVivo({ item, c: cancion, n, vista, tam, unida }: Props) {
   )
   return (
     <article id={`v-${item.id}`} data-n={n} className={unida ? 'unida' : ''}>
-      {unida && <p className="sigue"><Icono n="union" />Sin pausa</p>}
+      {unida && vista !== 'estructura' && <p className="sigue"><Icono n="union" />Sin pausa</p>}
       <header className="encabezado">
-        {(vista === 'letra' ? !sinRed : puedeChart) && (
+        {(vista === 'letra' ? !sinRed : vista !== 'estructura' && puedeChart) && (
           <a className="solo editar-set" href={editar} aria-label={`Editar ${vista === 'letra' ? 'letra' : 'chart'} de ${c.titulo}`}><Icono n="lapiz" /></a>
         )}
         <h2><span className="numero">{n + 1}</span>{c.titulo}<span className="llave">{item.tono}</span></h2>
         <p>{[c.artista, c.compas, c.bpm && `${c.bpm} bpm`].filter(Boolean).join(' · ')}</p>
         {item.nota && <p className="nota">{item.nota}</p>}
-        {item.estructura.length > 0 && <Tira partes={item.estructura} />}
+        {vista !== 'estructura' && item.estructura.length > 0 && <Tira partes={item.estructura} />}
       </header>
       {vista === 'letra' ? <Letra c={c} tam={tam} editar={editar} />
+        : vista === 'estructura' ? <Mapa bloques={bloques} tam={tam} sigue={sigue} />
         : bloques.length ? <Chart bloques={bloques} tono={item.tono} grados={vista === 'grados'} tam={tam} /> : <p className="vacio">Chart pendiente.</p>}
     </article>
   )
@@ -84,7 +86,6 @@ export function Tocar({ id, ir }: { id: string; ir?: string }) {
         <div className="barra">
           <a className="solo" href={dirige(s.equipo_id) ? `#/setlist/${id}` : '#/setlists'} aria-label="Volver"><Icono n="atras" /></a>
           {modo}
-          {tamano}
         </div>
         <nav className="indice" ref={indice} aria-label="Canciones del setlist">
           {lista.map(({ i, c }, n) => (
@@ -95,9 +96,13 @@ export function Tocar({ id, ir }: { id: string; ir?: string }) {
           ))}
         </nav>
       </div>
-      <p className="cual-setlist"><b>{s.nombre}</b>{equipos.length > 1 && ` · ${equipos.find(e => e.id === s.equipo_id)?.nombre}`}{s.fecha && ` · ${fechaLarga(s.fecha)}`}</p>
+      <div className="cual-setlist">
+        <p><b>{s.nombre}</b>{equipos.length > 1 && ` · ${equipos.find(e => e.id === s.equipo_id)?.nombre}`}{s.fecha && ` · ${fechaLarga(s.fecha)}`}</p>
+        {tamano}
+      </div>
       {lista.map(({ i, c }, n) => (
-        <CancionEnVivo key={i.id} item={i} c={c} n={n} vista={vista} tam={tam} unida={n > 0 && lista[n - 1].i.pegada} />
+        <CancionEnVivo key={i.id} item={i} c={c} n={n} vista={vista} tam={tam} unida={n > 0 && lista[n - 1].i.pegada}
+          sigue={i.pegada ? lista[n + 1]?.c.titulo : undefined} />
       ))}
       {!lista.length && <p className="vacio">Este setlist todavía no tiene canciones.</p>}
     </main>

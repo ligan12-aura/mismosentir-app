@@ -134,3 +134,23 @@ export function leerAcorde(t: string): string | null {
     .replace(/min|-(?=\d|$|\/|\()/, 'm')
   return partirAcorde(x) ? x : null
 }
+
+/** Cuántos compases se tocan en una pasada de la sección, contando sus repeticiones y casillas. */
+export function contarCompases(seccion: Seccion, pulsos = 4): { compases: number; tiempos: number } {
+  let total = 0 // en tiempos
+  let tramo = 0
+  let hastaCasilla: number | null = null
+  for (const c of seccion.lineas.flat()) {
+    if (c.abre) { total += tramo; tramo = 0; hastaCasilla = null }
+    if (c.nota === '1.') hastaCasilla = tramo
+    const puestos = c.golpes.reduce((s, g) => s + (g.negras ?? 0), 0)
+    tramo += c.golpes.some(g => g.negras === undefined) ? pulsos : puestos
+    if (c.cierra) {
+      // La casilla 1 no se toca en la última vuelta: ahí va la 2.
+      total += tramo + ((c.veces ?? 2) - 1) * tramo - (hastaCasilla === null ? 0 : tramo - hastaCasilla)
+      tramo = 0; hastaCasilla = null
+    }
+  }
+  total += tramo
+  return { compases: Math.floor(total / pulsos), tiempos: total % pulsos }
+}

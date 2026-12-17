@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error script sin tipos
 import { leerArchivos } from '../../scripts/charts.mjs'
-import { acordesInvalidos, escribirChart, leerAcorde, leerChart, leerLinea, reparto } from './chart'
+import { acordesInvalidos, contarCompases, escribirChart, leerAcorde, leerChart, leerLinea, reparto } from './chart'
+import { vistaInicial } from './instrumentos'
 import { chartEnTono, chartParaCancion, enSet } from './set'
 import { TONOS, aGrado, partirAcorde, semitonoDe, transponer } from './musica'
 
@@ -55,6 +56,26 @@ describe('lectura del chart', () => {
   it('reparte el tiempo que falta', () => {
     expect(reparto(leerLinea('| E A/C#:1 |')[0]).pesos).toEqual([3, 1])
     expect(reparto(leerLinea('| B:2 |')[0]).ancho).toBe(0.5)
+  })
+})
+
+describe('contar compases', () => {
+  const n = (t: string, p = 4) => { const x = contarCompases(leerChart('[A]\n' + t)[0], p); return `${x.compases}+${x.tiempos}` }
+  it('cuenta repeticiones, casillas y compases incompletos', () => {
+    expect(n('| G | C D | % | C |')).toBe('4+0')
+    expect(n('| G | |: C | D :| E ||')).toBe('6+0')
+    expect(n('|: G | C :|x3')).toBe('6+0')
+    expect(n('|: F | % | {1.} Am7 | % :|\n| {2.} C | % ||')).toBe('8+0')
+    expect(n('| G | B:2 |')).toBe('1+2')
+    expect(n('| G | C:2 D:1 |', 3)).toBe('2+0')
+  })
+})
+
+describe('vista inicial', () => {
+  it('según lo que toca', () => {
+    expect(vistaInicial(['bateria'])).toBe('estructura')
+    expect(vistaInicial(['voz'])).toBe('letra')
+    for (const x of [[], undefined, ['guitarra'], ['voz', 'guitarra'], ['bateria', 'bajo'], ['bateria', 'voz']]) expect(vistaInicial(x)).toBe('acordes')
   })
 })
 

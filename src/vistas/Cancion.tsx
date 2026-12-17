@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Chart, bloquesDe } from '../Chart'
 import { Letra } from '../Letra'
+import { Mapa } from '../Mapa'
 import { Icono, Tono, usePantallaEncendida, useVista } from '../Piezas'
 import { useEstado } from '../lib/estado'
 
@@ -35,12 +36,13 @@ export function CancionVista({ id }: { id: string }) {
           {tamano}
           {vista === 'letra'
             ? !sinRed && <a className="boton" href={`#/cancion/${id}/letra`}><Icono n="lapiz" />Editar</a>
-            : editaCharts && <a className="boton" href={`#/cancion/${id}/editar`}><Icono n="lapiz" />Editar</a>}
+            : vista !== 'estructura' && editaCharts && <a className="boton" href={`#/cancion/${id}/editar`}><Icono n="lapiz" />Editar</a>}
         </div>
         {c.nota && <p className="nota">{c.nota}</p>}
       </header>
       {vista === 'letra'
         ? <Letra c={c} tam={tam} />
+        : vista === 'estructura' ? <Mapa bloques={bloques} tam={tam} />
         : <Chart bloques={bloques} tono={tono} grados={vista === 'grados'} tam={tam} />}
     </main>
   )

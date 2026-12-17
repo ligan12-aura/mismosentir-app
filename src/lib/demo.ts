@@ -4,7 +4,7 @@ import { leerTexto } from '../../scripts/leer.mjs'
 import type { Backend, Miembro, Todo } from './tipos'
 
 const textos = import.meta.glob('../../charts/*.txt', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-// ?rol=equipo, lider (dirige un equipo y es integrante de otro), charts o solo (sin equipo)
+// ?rol=equipo, lider (dirige un equipo y es integrante de otro), charts o solo (sin equipo). ?toca=bateria
 const como = new URLSearchParams(location.search).get('rol') ?? 'admin'
 const mios: Record<string, string[]> = { equipo: ['e1'], lider: ['e1', 'e2'], charts: ['e1'], solo: [] }
 const set = (id: string, nombre: string, fecha: string, equipo_id: string) => ({ id, nombre, fecha, equipo_id })
@@ -14,16 +14,18 @@ const bd = {
   canciones: Object.values(textos).flatMap(t => leerTexto(t)).map((c: object, i: number) => ({ id: `c${i}`, letra: '', ...c })),
   equipos: [{ id: 'e1', nombre: 'mismosentir' }, { id: 'e2', nombre: 'Jóvenes' }],
   setlists: [set('s1', 'Domingo', '2099-01-04', 'e1'), set('s0', 'Vigilia', '2020-01-04', 'e1'), set('s2', 'Campamento', '2099-02-04', 'e2')],
-  setlist_canciones: [item('i1', 's1', 'c3', 'D'), item('i2', 's2', 'c4', 'A')],
+  setlist_canciones: [{ ...item('i1', 's1', 'c3', 'D'), pegada: true, estructura: [{ seccion: 'Estrofa', veces: 2, nota: 'solo hi-hat', cancion_id: null }, { seccion: 'Coro', veces: 1, nota: 'entra todo', cancion_id: null }] },
+    { ...item('i3', 's1', 'c5', 'G'), posicion: 1 }, item('i2', 's2', 'c4', 'A')],
   miembros: [
-    { correo: 'admin@example.com', nombre: 'Demo', rol: 'admin', charts: false, equipos: [] },
-    { correo: 'una.persona@example.com', nombre: 'Una Persona', rol: 'equipo', charts: true, equipos: [{ equipo_id: 'e1', lider: true }, { equipo_id: 'e2', lider: false }] },
+    { correo: 'admin@example.com', nombre: 'Demo', rol: 'admin', charts: false, instrumentos: [], equipos: [] },
+    { correo: 'una.persona@example.com', nombre: 'Una Persona', rol: 'equipo', charts: true, instrumentos: ['guitarra'], equipos: [{ equipo_id: 'e1', lider: true }, { equipo_id: 'e2', lider: false }] },
   ] as Miembro[],
 } as Record<string, Record<string, unknown>[] | Miembro[]>
 
 export const backend: Backend = {
   sesion: async () => ({
     correo: 'admin@example.com', rol: como === 'admin' ? 'admin' : 'equipo', charts: como === 'admin' || como === 'charts',
+    instrumentos: new URLSearchParams(location.search).get('toca')?.split(',') ?? [],
     lidera: como === 'admin' ? (bd.equipos as unknown as { id: string }[]).map(e => e.id) : como === 'lider' ? ['e1'] : [],
   }),
   entrar: async () => {}, salir: async () => {},
@@ -45,7 +47,7 @@ export const backend: Backend = {
     const t = bd[tabla] as Record<string, unknown>[]
     for (const f of structuredClone(filas) as Record<string, unknown>[]) {
       const i = t.findIndex(x => x[k] === f[k])
-      if (i < 0) t.push(tabla === 'miembros' ? { rol: 'equipo', charts: false, equipos: [], ...f } : f); else t[i] = { ...t[i], ...f }
+      if (i < 0) t.push(tabla === 'miembros' ? { rol: 'equipo', charts: false, instrumentos: [], equipos: [], ...f } : f); else t[i] = { ...t[i], ...f }
     }
   },
   async guardarLetra(id, letra) {

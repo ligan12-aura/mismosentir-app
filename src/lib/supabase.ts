@@ -43,7 +43,7 @@ export const backend: Backend = {
     ])
     return { canciones: revisar(c), setlists: revisar(s), items: revisar(i), equipos: revisar(e) } as Todo
   },
-  async miembros() { return revisar(await sb.from('miembros').select('correo,nombre,rol,charts,equipos:equipo_miembros(equipo_id,lider)').order('creado')) as never },
+  async miembros() { return revisar(await sb.from('miembros').select('correo,nombre,rol,charts,instrumentos,equipos:equipo_miembros(equipo_id,lider)').order('creado')) as never },
   async guardar(tabla, filas) {
     if (filas.length) revisar(await sb.from(tabla).upsert(filas as never[]))
   },

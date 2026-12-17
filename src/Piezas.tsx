@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
-import { usePreferencia } from './lib/estado'
+import { useEstado, usePreferencia } from './lib/estado'
+import { vistaInicial, type Vista } from './lib/instrumentos'
 import { TONOS, semitonoDe } from './lib/musica'
 
 const TRAZOS = {
@@ -46,13 +47,15 @@ export function Campo({ valor, guardar, ...resto }: CampoProps) {
 }
 
 export function useVista() {
-  const [vista, setVista] = usePreferencia<'acordes' | 'grados' | 'letra'>('vista', 'acordes')
+  const { instrumentos } = useEstado()
+  const [vista, setVista] = usePreferencia<Vista>('vista', vistaInicial(instrumentos))
   const [tam, setTam] = usePreferencia('tam', matchMedia('(min-width: 700px)').matches ? 28 : 22)
   const modo = (
-    <div className="alterna" role="group" aria-label="Mostrar">
-        <button aria-pressed={vista === 'acordes'} onClick={() => setVista('acordes')}>Acordes</button>
-        <button aria-pressed={vista === 'grados'} onClick={() => setVista('grados')}>Grados</button>
+    <div className="alterna vistas" role="group" aria-label="Mostrar">
+      <button aria-pressed={vista === 'acordes'} onClick={() => setVista('acordes')}>Acordes</button>
+      <button aria-pressed={vista === 'grados'} onClick={() => setVista('grados')}>Grados</button>
       <button aria-pressed={vista === 'letra'} onClick={() => setVista('letra')}>Letra</button>
+      <button aria-pressed={vista === 'estructura'} onClick={() => setVista('estructura')}>Estructura</button>
     </div>
   )
   const tamano = (

@@ -12,6 +12,7 @@ interface Estado extends Todo {
   fase: 'cargando' | 'fuera' | 'sin-permiso' | 'dentro'
   correo: string
   admin: boolean
+  instrumentos: string[]
   /** Puede crear y editar canciones. */
   editaCharts: boolean
   /** Puede crear y editar los setlists de ese equipo. */
@@ -110,6 +111,7 @@ export function Proveedor({ children }: { children: ReactNode }) {
     ...todo, fase, sinRed, aviso, avisar,
     correo: sesion?.correo ?? '',
     admin: sesion?.rol === 'admin' && !sinRed,
+    instrumentos: sesion?.instrumentos ?? [],
     editaCharts: Boolean(sesion?.charts) && !sinRed,
     dirige: e => Boolean(e) && !sinRed && (sesion?.rol === 'admin' || Boolean(sesion?.lidera?.includes(e!))),
     api: () => listo,
