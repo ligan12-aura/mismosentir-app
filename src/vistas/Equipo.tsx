@@ -3,13 +3,16 @@ import { Icono } from '../Piezas'
 import { useEstado } from '../lib/estado'
 import type { Backend, Miembro, Rol } from '../lib/tipos'
 
+declare global { interface Window { ponerApariencia(a: string): void } }
+
+const APARIENCIAS = [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']]
 const VACIO: Miembro = { correo: '', nombre: '', rol: 'equipo' }
 
 export function Equipo() {
   const { admin, correo, salir, api, avisar } = useEstado()
   const [lista, setLista] = useState<Miembro[]>([])
   const [nuevo, setNuevo] = useState(VACIO)
-  const [tema, setTema] = useState(document.documentElement.dataset.tema)
+  const [apariencia, setApariencia] = useState(() => localStorage.getItem('apariencia') ?? 'auto')
 
   const hacer = async (f?: (b: Backend) => Promise<void>) => {
     const b = await api()
@@ -18,12 +21,6 @@ export function Equipo() {
   }
   useEffect(() => { if (admin) hacer() }, [admin]) // solo al abrir
 
-  const cambiarTema = (t: string) => {
-    document.documentElement.dataset.tema = t
-    localStorage.setItem('tema', t)
-    document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = t === 'oscuro' ? '#0e1420' : '#ffffff'
-    setTema(t)
-  }
   const agregar = (e: FormEvent) => {
     e.preventDefault()
     const m = { ...nuevo, correo: nuevo.correo.trim().toLowerCase(), nombre: nuevo.nombre.trim() }
@@ -69,9 +66,13 @@ export function Equipo() {
       )}
       <h2 className="grupo">En este dispositivo</h2>
       <div className="ajustes">
-        <div className="alterna" role="group" aria-label="Fondo">
-          <button aria-pressed={tema !== 'oscuro'} onClick={() => cambiarTema('claro')}>Fondo claro</button>
-          <button aria-pressed={tema === 'oscuro'} onClick={() => cambiarTema('oscuro')}>Fondo oscuro</button>
+        <div className="apariencia">
+          <div className="alterna" role="group" aria-label="Apariencia">
+            {APARIENCIAS.map(([a, nombre]) => (
+              <button key={a} aria-pressed={apariencia === a} onClick={() => { window.ponerApariencia(a); setApariencia(a) }}>{nombre}</button>
+            ))}
+          </div>
+          {apariencia === 'auto' && <p className="ayuda">Claro u oscuro, según tu celular, tablet o computador.</p>}
         </div>
         <p>Entraste como {correo}. <button className="enlace" onClick={salir}>Cerrar sesión</button></p>
       </div>

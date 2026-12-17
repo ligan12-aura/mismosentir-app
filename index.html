@@ -11,10 +11,27 @@
   <link rel="apple-touch-icon" href="./icono-180.png" />
   <title>mismosentir</title>
   <script>
+    // Va aquí y no en la app para que la pantalla no parpadee al abrir.
     (function () {
-      var t = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro')
-      document.documentElement.dataset.tema = t
-      document.querySelector('meta[name=theme-color]').content = t === 'oscuro' ? '#0e1420' : '#ffffff'
+      var sistema = matchMedia('(prefers-color-scheme: dark)')
+      var raiz = document.documentElement
+      function aplicar() {
+        var oscuro = (localStorage.getItem('apariencia') || (sistema.matches ? 'oscuro' : 'claro')) === 'oscuro'
+        raiz.dataset.tema = oscuro ? 'oscuro' : 'claro'
+        raiz.style.colorScheme = oscuro ? 'dark' : 'light'
+        document.querySelector('meta[name=theme-color]').content = oscuro ? '#0e1420' : '#ffffff'
+      }
+      // 'auto' sigue al sistema; 'claro' y 'oscuro' lo fijan en este dispositivo
+      window.ponerApariencia = function (a) {
+        if (a === 'auto') localStorage.removeItem('apariencia')
+        else localStorage.setItem('apariencia', a)
+        aplicar()
+      }
+      localStorage.removeItem('tema') // ajuste anterior: dejaba el fondo fijo
+      aplicar()
+      sistema.addEventListener('change', aplicar)
+      // Si el sistema cambió con la app en segundo plano
+      document.addEventListener('visibilitychange', aplicar)
     })()
   </script>
 </head>
