@@ -37,6 +37,7 @@ export function SetlistVista({ id }: { id: string }) {
         <label>Nombre<Campo valor={s.nombre} guardar={v => v.trim() && poner({ nombre: v.trim() })} /></label>
         <label>Fecha<input type="date" value={s.fecha ?? ''} onChange={e => poner({ fecha: e.target.value || null })} /></label>
       </div>
+      {lista.length > 0 && <p className="ayuda">Toca una canción para cambiar su tono, estructura, chart o letra.</p>}
       <ol className="orden">
         {lista.map((i, n) => {
           const c = canciones.find(x => x.id === i.cancion_id)
@@ -49,35 +50,42 @@ export function SetlistVista({ id }: { id: string }) {
             if (!propio || confirm(`¿Quitar "${c.titulo}" y lo que guardaste para ella en este set?`)) borrar('setlist_canciones', i.id)
           }
           return (
-            <li key={i.id}>
+            <li key={i.id} className={abierto ? 'abierta' : undefined}>
               <div className="cancion">
-                <span className="numero">{n + 1}</span>
-                <span className="texto"><b>{c.titulo}</b><small>{[c.artista, i.tono !== c.tono && `original en ${c.tono}`, i.chart != null && 'chart de este set', i.letra != null && 'letra de este set'].filter(Boolean).join(' · ')}</small></span>
+                <button className="abrir" aria-expanded={abierto} onClick={() => setAbierta(abierto ? null : i.id)}>
+                  <span className="numero">{n + 1}</span>
+                  <span className="texto">
+                    <b>{c.titulo}</b>
+                    <small>{[i.estructura.map(p => p.seccion + (p.veces > 1 ? ` ×${p.veces}` : '')).join(' · ') || c.artista, i.chart != null && 'chart de este set', i.letra != null && 'letra de este set'].filter(Boolean).join(' · ')}</small>
+                  </span>
+                  {i.pegada && !ultima && <span className="pegada" role="img" aria-label="Pegada con la siguiente"><Icono n="union" /></span>}
+                  <span className="llave">{i.tono}</span>
+                </button>
                 <div className="mover">
                   <button className="solo" disabled={n === 0} onClick={() => ordenar(mover(lista, n, -1))} aria-label={`Subir ${c.titulo}`}><Icono n="arriba" /></button>
                   <button className="solo" disabled={ultima} onClick={() => ordenar(mover(lista, n, 1))} aria-label={`Bajar ${c.titulo}`}><Icono n="abajo" /></button>
                 </div>
-                <div className="acciones">
-                  <Tono valor={i.tono} cambiar={tono => cambiar({ tono })} etiqueta={`Tono de ${c.titulo}`} />
-                  <button aria-expanded={abierto} onClick={() => setAbierta(abierto ? null : i.id)}>
-                    {abierto ? 'Cerrar estructura' : 'Estructura'}
-                  </button>
-                  <a className="boton" href={`#/setlist/${id}/chart/${i.id}/preparar`} aria-label={`Editar chart de ${c.titulo}`}>Chart</a>
-                  <a className="boton" href={`#/setlist/${id}/letra/${i.id}/preparar`} aria-label={`Editar letra de ${c.titulo}`}>Letra</a>
-                  <button className="solo" onClick={quitar} aria-label={`Quitar ${c.titulo}`}><Icono n="basura" /></button>
-                </div>
               </div>
-              {abierto ? (
-                <Estructura item={i} poner={e => guardarEstructura(i.id, e)}>
-                  <label>Nota para esta canción
-                    <Campo valor={i.nota} guardar={nota => cambiar({ nota })} placeholder="Parte el piano solo…" />
-                  </label>
-                </Estructura>
-              ) : i.estructura.length > 0 && <Tira partes={i.estructura} />}
-              {!ultima && (
-                <button className="union" aria-pressed={i.pegada} onClick={() => cambiar({ pegada: !i.pegada })}>
-                  <Icono n="union" />{i.pegada ? 'Pegada con la siguiente' : 'Pegar con la siguiente'}
-                </button>
+              {abierto && (
+                <div className="opciones">
+                  <div className="acciones">
+                    <Tono valor={i.tono} cambiar={tono => cambiar({ tono })} etiqueta={`Tono de ${c.titulo}`} />
+                    <a className="boton" href={`#/setlist/${id}/chart/${i.id}/preparar`} aria-label={`Editar chart de ${c.titulo}`}>Chart</a>
+                    <a className="boton" href={`#/setlist/${id}/letra/${i.id}/preparar`} aria-label={`Editar letra de ${c.titulo}`}>Letra</a>
+                    <button className="solo" onClick={quitar} aria-label={`Quitar ${c.titulo}`}><Icono n="basura" /></button>
+                    {i.tono !== c.tono && <small>Original en {c.tono}</small>}
+                  </div>
+                  {!ultima && (
+                    <button className="union" aria-pressed={i.pegada} onClick={() => cambiar({ pegada: !i.pegada })}>
+                      <Icono n="union" />{i.pegada ? 'Pegada con la siguiente' : 'Pegar con la siguiente'}
+                    </button>
+                  )}
+                  <Estructura item={i} poner={e => guardarEstructura(i.id, e)}>
+                    <label>Nota para esta canción
+                      <Campo valor={i.nota} guardar={nota => cambiar({ nota })} placeholder="Parte el piano solo…" />
+                    </label>
+                  </Estructura>
+                </div>
               )}
             </li>
           )
