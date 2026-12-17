@@ -49,7 +49,7 @@ input, select, textarea {
 label { display: grid; gap: 4px; font-size: .9rem; color: var(--suave); align-content: start; }
 label > * { color: var(--texto); }
 @media (hover: hover) and (pointer: fine) {
-  .lista a:hover, .lista li > button:hover { background: var(--panel); }
+  .lista a:hover, .lista li:not(.miembro) > button:hover { background: var(--panel); }
   button:not(:disabled):hover, .boton:hover, a.principal:hover { filter: var(--encima); }
 }
 
@@ -73,13 +73,13 @@ main { max-width: 1080px; margin: 0 auto; padding: calc(16px + var(--sup)) var(-
 .crece { flex: 1; }
 .lista { margin-top: 8px; }
 .lista li { border-bottom: 1px solid var(--linea); }
-.lista li > a, .lista li > button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 4px; min-height: 60px; text-align: left; text-decoration: none; color: inherit; background: none; border-radius: 0; white-space: normal; font-weight: 400; }
-.lista li > a:active, .lista li > button:active { background: var(--panel); filter: none; }
+.lista li > a, .lista li:not(.miembro) > button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 4px; min-height: 60px; text-align: left; text-decoration: none; color: inherit; background: none; border-radius: 0; white-space: normal; font-weight: 400; }
+.lista li > a:active, .lista li:not(.miembro) > button:active { background: var(--panel); filter: none; }
 .lista em { color: var(--error); font-style: normal; }
 .llave { font-weight: 700; color: var(--tinta); text-align: right; flex: none; }
 .puesta { color: var(--tinta); font-size: .9rem; font-weight: 600; flex: none; }
 .miembro { display: flex; align-items: center; gap: 8px; padding: 8px 0; min-height: 60px; }
-.miembro .texto { flex: 1; }
+.miembro .texto { flex: 1; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
 .miembro select { width: auto; }
 .nuevo { display: grid; gap: 12px; margin-top: 20px; }
 .ajustes { display: grid; gap: 14px; justify-items: start; }
