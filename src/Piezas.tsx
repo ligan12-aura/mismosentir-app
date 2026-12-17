@@ -32,21 +32,22 @@ export function Tono({ valor, cambiar, etiqueta = 'Tono' }: { valor: string; cam
 }
 
 export function useVista() {
-  const [grados, setGrados] = usePreferencia('grados', false)
+  const [vista, setVista] = usePreferencia<'acordes' | 'grados' | 'letra'>('vista', 'acordes')
   const [tam, setTam] = usePreferencia('tam', matchMedia('(min-width: 700px)').matches ? 28 : 22)
   const modo = (
     <div className="alterna" role="group" aria-label="Mostrar">
-        <button aria-pressed={!grados} onClick={() => setGrados(false)}>Acordes</button>
-        <button aria-pressed={grados} onClick={() => setGrados(true)}>Grados</button>
+        <button aria-pressed={vista === 'acordes'} onClick={() => setVista('acordes')}>Acordes</button>
+        <button aria-pressed={vista === 'grados'} onClick={() => setVista('grados')}>Grados</button>
+      <button aria-pressed={vista === 'letra'} onClick={() => setVista('letra')}>Letra</button>
     </div>
   )
-  const letra = (
+  const tamano = (
     <div className="tamano" role="group" aria-label="Tamaño de letra">
         <button onClick={() => setTam(Math.max(14, tam - 2))} aria-label="Letra más chica"><small>A</small></button>
         <button onClick={() => setTam(Math.min(48, tam + 2))} aria-label="Letra más grande">A</button>
     </div>
   )
-  return { grados, tam, modo, letra }
+  return { vista, tam, modo, tamano }
 }
 
 export function Ventana({ titulo, cerrar, children }: { titulo: string; cerrar(): void; children: ReactNode }) {

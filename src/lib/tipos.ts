@@ -1,6 +1,6 @@
 export interface Cancion {
   id: string; titulo: string; artista: string; tono: string; compas: string
-  bpm: number | null; etiqueta: string; nota: string; chart: string
+  bpm: number | null; etiqueta: string; nota: string; chart: string; letra: string
 }
 export interface Setlist { id: string; nombre: string; fecha: string | null }
 /** Una parte de la estructura. cancion_id indica que viene de otra canción. */

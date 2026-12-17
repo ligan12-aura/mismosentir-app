@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chart, bloquesDe, bloquesDeEstructura } from '../Chart'
+import { Letra, leerLetra, letraDeEstructura } from '../Letra'
 import { Icono, usePantallaEncendida, useVista } from '../Piezas'
 import { fechaLarga, useEstado } from '../lib/estado'
 import type { Cancion, Item } from '../lib/tipos'
 import { Tira } from './Setlist'
 
-interface Props { item: Item; c: Cancion; n: number; grados: boolean; tam: number; unida: boolean }
+interface Props { item: Item; c: Cancion; n: number; vista: string; tam: number; unida: boolean }
 
-function CancionEnVivo({ item, c, n, grados, tam, unida }: Props) {
-  const { canciones } = useEstado()
+function CancionEnVivo({ item, c, n, vista, tam, unida }: Props) {
+  const { canciones, admin } = useEstado()
   const bloques = useMemo(
     () => (item.estructura.length ? bloquesDeEstructura(item.estructura, c, canciones) : bloquesDe(c)),
+    [item, c, canciones],
+  )
+  const estrofas = useMemo(
+    () => (item.estructura.length ? letraDeEstructura(item.estructura, c, canciones) : leerLetra(c.letra)),
     [item, c, canciones],
   )
   return (
@@ -22,14 +27,15 @@ function CancionEnVivo({ item, c, n, grados, tam, unida }: Props) {
         {item.nota && <p className="nota">{item.nota}</p>}
         {item.estructura.length > 0 && <Tira partes={item.estructura} />}
       </header>
-      {bloques.length ? <Chart bloques={bloques} tono={item.tono} grados={grados} tam={tam} /> : <p className="vacio">Chart pendiente.</p>}
+      {vista === 'letra' ? <Letra c={c} estrofas={estrofas} tam={tam} admin={admin} />
+        : bloques.length ? <Chart bloques={bloques} tono={item.tono} grados={vista === 'grados'} tam={tam} /> : <p className="vacio">Chart pendiente.</p>}
     </article>
   )
 }
 
 export function Tocar({ id }: { id: string }) {
   const { setlists, items, canciones, admin } = useEstado()
-  const { grados, tam, modo, letra } = useVista()
+  const { vista, tam, modo, tamano } = useVista()
   const [actual, setActual] = useState(0)
   const indice = useRef<HTMLElement>(null)
   usePantallaEncendida()
@@ -65,7 +71,7 @@ export function Tocar({ id }: { id: string }) {
         <div className="barra">
           <a className="solo" href={admin ? `#/setlist/${id}` : '#/setlists'} aria-label="Volver"><Icono n="atras" /></a>
           {modo}
-          {letra}
+          {tamano}
         </div>
         <nav className="indice" ref={indice} aria-label="Canciones del setlist">
           {lista.map(({ i, c }, n) => (
@@ -78,7 +84,7 @@ export function Tocar({ id }: { id: string }) {
       </div>
       <p className="cual-setlist"><b>{s.nombre}</b>{s.fecha && ` · ${fechaLarga(s.fecha)}`}</p>
       {lista.map(({ i, c }, n) => (
-        <CancionEnVivo key={i.id} item={i} c={c} n={n} grados={grados} tam={tam} unida={n > 0 && lista[n - 1].i.pegada} />
+        <CancionEnVivo key={i.id} item={i} c={c} n={n} vista={vista} tam={tam} unida={n > 0 && lista[n - 1].i.pegada} />
       ))}
       {!lista.length && <p className="vacio">Este setlist todavía no tiene canciones.</p>}
     </main>

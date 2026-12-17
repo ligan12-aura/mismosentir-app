@@ -6,7 +6,7 @@ import type { Backend, Miembro, Todo } from './tipos'
 const textos = import.meta.glob('../../charts/*.txt', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 const rol = new URLSearchParams(location.search).get('rol') === 'equipo' ? 'equipo' : 'admin'
 const bd = {
-  canciones: Object.values(textos).flatMap(t => leerTexto(t)).map((c: object, i: number) => ({ id: `c${i}`, ...c })),
+  canciones: Object.values(textos).flatMap(t => leerTexto(t)).map((c: object, i: number) => ({ id: `c${i}`, letra: '', ...c })),
   setlists: [], setlist_canciones: [],
   miembros: [{ correo: 'admin@example.com', nombre: 'Demo', rol: 'admin' }] as Miembro[],
 } as Record<string, Record<string, unknown>[] | Miembro[]>

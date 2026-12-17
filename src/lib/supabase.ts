@@ -34,7 +34,7 @@ export const backend: Backend = {
   async salir() { await sb.auth.signOut({ scope: 'local' }) },
   async cargar() {
     const [c, s, i] = await Promise.all([
-      sb.from('canciones').select('id,titulo,artista,tono,compas,bpm,etiqueta,nota,chart'),
+      sb.from('canciones').select('id,titulo,artista,tono,compas,bpm,etiqueta,nota,chart,letra'),
       sb.from('setlists').select('id,nombre,fecha'),
       sb.from('setlist_canciones').select('*').order('posicion'),
     ])
