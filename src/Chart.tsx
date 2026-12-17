@@ -15,8 +15,10 @@ export interface Edicion {
 }
 
 export interface Bloque {
+  seccion: Seccion; veces: number; nota: string; tonoBase: string; compas: string; origen?: string
   /** La estructura la nombra, pero ya no existe en el chart. */
-  falta?: boolean seccion: Seccion; veces: number; nota: string; tonoBase: string; compas: string; origen?: string }
+  falta?: boolean
+}
 
 export function tipoSeccion(n: string) {
   const s = n.toLowerCase()
