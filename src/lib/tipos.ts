@@ -24,4 +24,5 @@ export interface Backend {
   miembros(): Promise<Miembro[]>
   guardar(tabla: Tabla, filas: object[]): Promise<void>
   borrar(tabla: Tabla, id: string): Promise<void>
+  guardarLetra(id: string, letra: string): Promise<void>
 }

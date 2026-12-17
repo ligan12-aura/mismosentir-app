@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Chart, bloquesDe } from '../Chart'
-import { Letra, leerLetra } from '../Letra'
+import { Letra } from '../Letra'
 import { Icono, Tono, usePantallaEncendida, useVista } from '../Piezas'
 import { useEstado } from '../lib/estado'
 
 export function CancionVista({ id }: { id: string }) {
-  const { canciones, admin } = useEstado()
+  const { canciones, admin, sinRed } = useEstado()
   const c = canciones.find(x => x.id === id)
   const [elegido, setElegido] = useState<string | null>(null)
   const { vista, tam, modo, tamano } = useVista()
@@ -33,12 +33,14 @@ export function CancionVista({ id }: { id: string }) {
         <div className="herramientas">
           <Tono valor={tono} cambiar={setElegido} />
           {tamano}
-          {admin && <a className="boton" href={`#/cancion/${id}/editar`}><Icono n="lapiz" />Editar</a>}
+          {vista === 'letra'
+            ? !sinRed && <a className="boton" href={`#/cancion/${id}/letra`}><Icono n="lapiz" />Editar</a>
+            : admin && <a className="boton" href={`#/cancion/${id}/editar`}><Icono n="lapiz" />Editar</a>}
         </div>
         {c.nota && <p className="nota">{c.nota}</p>}
       </header>
       {vista === 'letra'
-        ? <Letra c={c} estrofas={leerLetra(c.letra)} tam={tam} admin={admin} />
+        ? <Letra c={c} tam={tam} />
         : <Chart bloques={bloques} tono={tono} grados={vista === 'grados'} tam={tam} />}
     </main>
   )

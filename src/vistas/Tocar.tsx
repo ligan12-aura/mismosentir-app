@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chart, bloquesDe, bloquesDeEstructura } from '../Chart'
-import { Letra, leerLetra, letraDeEstructura } from '../Letra'
+import { Letra } from '../Letra'
 import { Icono, usePantallaEncendida, useVista } from '../Piezas'
 import { fechaLarga, useEstado } from '../lib/estado'
 import type { Cancion, Item } from '../lib/tipos'
@@ -9,13 +9,9 @@ import { Tira } from './Setlist'
 interface Props { item: Item; c: Cancion; n: number; vista: string; tam: number; unida: boolean }
 
 function CancionEnVivo({ item, c, n, vista, tam, unida }: Props) {
-  const { canciones, admin } = useEstado()
+  const { canciones } = useEstado()
   const bloques = useMemo(
     () => (item.estructura.length ? bloquesDeEstructura(item.estructura, c, canciones) : bloquesDe(c)),
-    [item, c, canciones],
-  )
-  const estrofas = useMemo(
-    () => (item.estructura.length ? letraDeEstructura(item.estructura, c, canciones) : leerLetra(c.letra)),
     [item, c, canciones],
   )
   return (
@@ -27,7 +23,7 @@ function CancionEnVivo({ item, c, n, vista, tam, unida }: Props) {
         {item.nota && <p className="nota">{item.nota}</p>}
         {item.estructura.length > 0 && <Tira partes={item.estructura} />}
       </header>
-      {vista === 'letra' ? <Letra c={c} estrofas={estrofas} tam={tam} admin={admin} />
+      {vista === 'letra' ? <Letra c={c} tam={tam} />
         : bloques.length ? <Chart bloques={bloques} tono={item.tono} grados={vista === 'grados'} tam={tam} /> : <p className="vacio">Chart pendiente.</p>}
     </article>
   )

@@ -19,6 +19,7 @@ interface Estado extends Todo {
   salir(): void
   api(): Promise<Backend>
   guardarCancion(c: Cancion): Promise<boolean>
+  guardarLetra(id: string, letra: string): Promise<boolean>
   guardarSetlist(s: Setlist): Promise<boolean>
   /** Guarda canciones de un setlist (nuevas o cambiadas). */
   guardarItems(i: Item[]): Promise<boolean>
@@ -109,7 +110,10 @@ export function Proveedor({ children }: { children: ReactNode }) {
       localStorage.removeItem('copia'); setTodo(VACIO); setSesion(null); setFase('fuera')
     },
     guardarCancion: c => aplicar(t => ({ ...t, canciones: mezclar(t.canciones, [c]) }),
-      b => b.guardar('canciones', [{ ...c, actualizado: new Date().toISOString() }])),
+      // La letra va aparte: así no se pisa lo que otra persona haya escrito mientras tanto.
+      ({ guardar }) => { const { letra: _, ...resto } = c; return guardar('canciones', [{ ...resto, actualizado: new Date().toISOString() }]) }),
+    guardarLetra: (id, letra) => aplicar(t => ({ ...t, canciones: t.canciones.map(c => (c.id === id ? { ...c, letra } : c)) }),
+      b => b.guardarLetra(id, letra)),
     guardarSetlist: s => aplicar(t => ({ ...t, setlists: mezclar(t.setlists, [s]) }), b => b.guardar('setlists', [s])),
     guardarItems: i => aplicar(t => ({ ...t, items: mezclar(t.items, i) }), b => b.guardar('setlist_canciones', i)),
     borrar: (tabla, id) => aplicar(t => ({

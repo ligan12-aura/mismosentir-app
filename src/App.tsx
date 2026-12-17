@@ -3,6 +3,7 @@ import { useEstado } from './lib/estado'
 import { Canciones } from './vistas/Canciones'
 import { CancionVista } from './vistas/Cancion'
 import { EditarCancion } from './vistas/EditarCancion'
+import { EditarLetra } from './vistas/EditarLetra'
 import { Equipo } from './vistas/Equipo'
 import { SetlistVista } from './vistas/Setlist'
 import { Setlists } from './vistas/Setlists'
@@ -48,6 +49,7 @@ export function App() {
   let vista: ReactNode
   let menu = false
   if (a === 'cancion' && (b === 'editar' || id === 'nueva')) vista = <EditarCancion key={id} id={id} />
+  else if (a === 'cancion' && b === 'letra') vista = <EditarLetra key={id} id={id} />
   else if (a === 'cancion') vista = <CancionVista key={id} id={id} />
   else if (a === 'setlist' && b === 'tocar') vista = <Tocar key={id} id={id} />
   else if (a === 'setlist') vista = <SetlistVista key={id} id={id} />

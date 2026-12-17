@@ -57,7 +57,7 @@ export function EditarCancion({ id }: { id: string }) {
       <div className="barra">
         <a className="solo" href={original ? `#/cancion/${id}` : '#/'} aria-label="Cancelar"
           onClick={e => { if (cambiada && !confirm('¿Salir sin guardar los cambios?')) e.preventDefault() }}><Icono n="atras" /></a>
-        <b className="crece">{original ? 'Editar canción' : 'Canción nueva'}</b>
+        <b className="crece">{original ? 'Editar chart' : 'Canción nueva'}</b>
         <button className="principal" onClick={guardar}>Guardar</button>
       </div>
       <div className="editor">
@@ -76,11 +76,6 @@ export function EditarCancion({ id }: { id: string }) {
             <summary>Cómo se escribe un chart</summary>
             <dl>{AYUDA.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
           </details>
-          <label>Letra<textarea rows={14} value={c.letra ?? ''} placeholder={'[Estrofa 1]\n…\n\n[Coro]\n…'} onChange={e => poner({ letra: e.target.value })} /></label>
-          <p className="ayuda">
-            Separa las partes con [Estrofa 1], [Coro]… Si usas los mismos nombres del chart, en el setlist la letra sigue la estructura.{' '}
-            {c.titulo && <a target="_blank" rel="noreferrer" href={`https://www.google.com/search?q=${encodeURIComponent(`letra ${c.titulo} ${c.artista}`)}`}>Buscar la letra</a>}
-          </p>
           <label>Nota<input value={c.nota} onChange={e => poner({ nota: e.target.value })} /></label>
           {original && <button type="button" className="peligro" onClick={eliminar}>Borrar canción</button>}
         </form>

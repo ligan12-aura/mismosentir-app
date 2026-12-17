@@ -38,7 +38,7 @@ export function Equipo() {
       <header className="titulo"><h1>{admin ? 'Equipo' : 'Cuenta'}</h1></header>
       {admin && (
         <>
-          <p>Cada persona entra con su cuenta de Google. El equipo ve los charts y setlists; un admin además los edita y maneja esta lista.</p>
+          <p>Cada persona entra con su cuenta de Google. El equipo ve los charts y setlists, y puede editar las letras. Un admin además edita todo lo demás y maneja esta lista.</p>
           <ul className="lista">
             {lista.map(m => (
               <li key={m.correo} className="miembro">
