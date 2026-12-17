@@ -51,15 +51,25 @@ export function useVista() {
   return { vista, tam, modo, tamano }
 }
 
-export function Ventana({ titulo, cerrar, children }: { titulo: string; cerrar(): void; children: ReactNode }) {
+/** Pide confirmar antes de cerrar la página con cambios sin guardar. */
+export function useAvisoSalida(cambiada: boolean) {
+  useEffect(() => {
+    if (!cambiada) return
+    const f = (e: BeforeUnloadEvent) => e.preventDefault()
+    addEventListener('beforeunload', f)
+    return () => removeEventListener('beforeunload', f)
+  }, [cambiada])
+}
+
+export function Ventana({ titulo, cerrar, chica, children }: { titulo: string; cerrar(): void; chica?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal() }, [])
   return (
-    <dialog ref={ref} aria-label={titulo} onClose={cerrar} onClick={e => { if (e.target === ref.current) ref.current?.close() }}>
+    <dialog ref={ref} className={chica ? 'chica' : undefined} aria-label={titulo} onClose={cerrar} onClick={e => { if (e.target === ref.current) ref.current?.close() }}>
       <div className="ventana">
         <header>
           <h2>{titulo}</h2>
-          <button className="principal" onClick={() => ref.current?.close()}>Listo</button>
+          <button className={chica ? undefined : 'principal'} onClick={() => ref.current?.close()}>{chica ? 'Cancelar' : 'Listo'}</button>
         </header>
         {children}
       </div>

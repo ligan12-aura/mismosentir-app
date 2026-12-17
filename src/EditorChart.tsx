@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chart, tipoSeccion, type Edicion, type Lugar } from './Chart'
 import { Icono } from './Piezas'
-import { leerAcorde, type Compas, type Seccion } from './lib/chart'
+import { escribirChart, leerAcorde, leerChart, type Compas, type Seccion } from './lib/chart'
 import { useEstado } from './lib/estado'
 import { partirAcorde, transponer } from './lib/musica'
 
@@ -20,6 +20,23 @@ function nombreUnico(base: string, secs: Seccion[]) {
   let n = b
   for (let i = 2; secs.some(s => s.nombre === n); i++) n = `${b} ${i}`
   return n
+}
+
+/** Estado de un chart mientras se edita, con deshacer. */
+export function useChartEditable(inicial: string) {
+  const [secs, setSecs] = useState<Seccion[]>(() => (inicial ? leerChart(inicial) : [seccionNueva('Estrofa')]))
+  const [pasado, setPasado] = useState<Seccion[][]>([])
+  const [base] = useState(() => escribirChart(secs))
+  const ahora = escribirChart(secs)
+  return {
+    secs,
+    cambiar: (x: Seccion[]) => { setPasado([...pasado.slice(-99), secs]); setSecs(x) },
+    puedeDeshacer: pasado.length > 0,
+    deshacer: () => { setSecs(pasado[pasado.length - 1]); setPasado(pasado.slice(0, -1)) },
+    cambiado: ahora !== base,
+    /** Sin ningún acorde, el chart queda vacío: pendiente. */
+    texto: () => (!secs.some(s => s.lineas.flat().some(x => x.golpes.some(g => g.acorde))) ? '' : ahora === base ? inicial : ahora),
+  }
 }
 
 type Editar = (f: (x: Seccion[]) => Lugar | null | void) => void

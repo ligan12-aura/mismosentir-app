@@ -27,6 +27,9 @@ export const backend: Backend = {
   async guardarLetra(id, letra) {
     Object.assign((bd.canciones as Record<string, unknown>[]).find(x => x.id === id)!, { letra })
   },
+  async guardarLetraSet(item, letra) {
+    Object.assign((bd.setlist_canciones as Record<string, unknown>[]).find(x => x.id === item)!, { letra })
+  },
   async borrar(tabla, id) {
     bd[tabla] = (bd[tabla] as Record<string, unknown>[]).filter(x => x[tabla === 'miembros' ? 'correo' : 'id'] !== id)
     if (tabla === 'setlists') bd.setlist_canciones = (bd.setlist_canciones as Record<string, unknown>[]).filter(x => x.setlist_id !== id)

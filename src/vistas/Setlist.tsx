@@ -3,6 +3,7 @@ import { tipoSeccion } from '../Chart'
 import { Icono, Tono, Ventana } from '../Piezas'
 import { leerChart } from '../lib/chart'
 import { nuevoId, useEstado } from '../lib/estado'
+import { enSet } from '../lib/set'
 import type { Item, Parte, Setlist } from '../lib/tipos'
 import { Detalle, useBusqueda } from './Canciones'
 
@@ -64,13 +65,14 @@ export function SetlistVista({ id }: { id: string }) {
           const abierto = abierta === i.id
           const ultima = n === lista.length - 1
           const quitar = () => {
-            if (!i.estructura.length || confirm(`¿Quitar "${c.titulo}" y su estructura del setlist?`)) borrar('setlist_canciones', i.id)
+            const propio = i.estructura.length || i.chart != null || i.letra != null
+            if (!propio || confirm(`¿Quitar "${c.titulo}" y lo que guardaste para ella en este set?`)) borrar('setlist_canciones', i.id)
           }
           return (
             <li key={i.id}>
               <div className="cancion">
                 <span className="numero">{n + 1}</span>
-                <span className="texto"><b>{c.titulo}</b><small>{[c.artista, i.tono !== c.tono && `original en ${c.tono}`].filter(Boolean).join(' · ')}</small></span>
+                <span className="texto"><b>{c.titulo}</b><small>{[c.artista, i.tono !== c.tono && `original en ${c.tono}`, i.chart != null && 'chart de este set', i.letra != null && 'letra de este set'].filter(Boolean).join(' · ')}</small></span>
                 <div className="mover">
                   <button className="solo" disabled={n === 0} onClick={() => ordenar(mover(lista, n, -1))} aria-label={`Subir ${c.titulo}`}><Icono n="arriba" /></button>
                   <button className="solo" disabled={ultima} onClick={() => ordenar(mover(lista, n, 1))} aria-label={`Bajar ${c.titulo}`}><Icono n="abajo" /></button>
@@ -80,6 +82,8 @@ export function SetlistVista({ id }: { id: string }) {
                   <button aria-expanded={abierto} onClick={() => setAbierta(abierto ? null : i.id)}>
                     {abierto ? 'Cerrar estructura' : 'Estructura'}
                   </button>
+                  <a className="boton" href={`#/setlist/${id}/chart/${i.id}/preparar`} aria-label={`Editar chart de ${c.titulo}`}>Chart</a>
+                  <a className="boton" href={`#/setlist/${id}/letra/${i.id}/preparar`} aria-label={`Editar letra de ${c.titulo}`}>Letra</a>
                   <button className="solo" onClick={quitar} aria-label={`Quitar ${c.titulo}`}><Icono n="basura" /></button>
                 </div>
               </div>
@@ -142,7 +146,8 @@ function Estructura({ item, cambiar }: { item: Item; cambiar(x: Partial<Item>): 
   const partes = item.estructura
   const poner = (estructura: Parte[]) => cambiar({ estructura })
   const editar = (n: number, x: Partial<Parte>) => poner(partes.map((p, k) => (k === n ? { ...p, ...x } : p)))
-  const fuente = canciones.find(c => c.id === (otra || item.cancion_id))
+  const propia = canciones.find(c => c.id === item.cancion_id)
+  const fuente = otra ? canciones.find(c => c.id === otra) : propia && enSet(propia, item)
   const secciones = fuente ? [...new Set(leerChart(fuente.chart).map(s => s.nombre))] : []
   const demas = canciones.filter(c => c.id !== item.cancion_id && c.chart).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'))
   return (

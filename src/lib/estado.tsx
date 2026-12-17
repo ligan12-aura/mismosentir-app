@@ -20,6 +20,8 @@ interface Estado extends Todo {
   api(): Promise<Backend>
   guardarCancion(c: Cancion): Promise<boolean>
   guardarLetra(id: string, letra: string): Promise<boolean>
+  /** Letra solo para un setlist; null vuelve a la de la canción. */
+  guardarLetraSet(item: string, letra: string | null): Promise<boolean>
   guardarSetlist(s: Setlist): Promise<boolean>
   /** Guarda canciones de un setlist (nuevas o cambiadas). */
   guardarItems(i: Item[]): Promise<boolean>
@@ -114,8 +116,10 @@ export function Proveedor({ children }: { children: ReactNode }) {
       ({ guardar }) => { const { letra: _, ...resto } = c; return guardar('canciones', [{ ...resto, actualizado: new Date().toISOString() }]) }),
     guardarLetra: (id, letra) => aplicar(t => ({ ...t, canciones: t.canciones.map(c => (c.id === id ? { ...c, letra } : c)) }),
       b => b.guardarLetra(id, letra)),
+    guardarLetraSet: (id, letra) => aplicar(t => ({ ...t, items: t.items.map(i => (i.id === id ? { ...i, letra } : i)) }),
+      b => b.guardarLetraSet(id, letra)),
     guardarSetlist: s => aplicar(t => ({ ...t, setlists: mezclar(t.setlists, [s]) }), b => b.guardar('setlists', [s])),
-    guardarItems: i => aplicar(t => ({ ...t, items: mezclar(t.items, i) }), b => b.guardar('setlist_canciones', i)),
+    guardarItems: i => aplicar(t => ({ ...t, items: mezclar(t.items, i) }), b => b.guardar('setlist_canciones', i.map(({ letra: _, ...resto }) => resto))),
     borrar: (tabla, id) => aplicar(t => ({
       canciones: tabla === 'canciones' ? t.canciones.filter(x => x.id !== id) : t.canciones,
       setlists: tabla === 'setlists' ? t.setlists.filter(x => x.id !== id) : t.setlists,

@@ -23,13 +23,13 @@ export function nombreLibre(tipo: string, t: string) {
   return n ? `${tipo} ${n + 1}` : tipo
 }
 
-export function Letra({ c, tam }: { c: Cancion; tam: number }) {
+export function Letra({ c, tam, editar = `#/cancion/${c.id}/letra` }: { c: Cancion; tam: number; editar?: string }) {
   const { sinRed } = useEstado()
   const partes = leerLetra(c.letra)
   if (!partes.length) return (
     <p className="vacio">
       Esta canción todavía no tiene letra.
-      {!sinRed && <> <a href={`#/cancion/${c.id}/letra`}>Agregarla</a></>}
+      {!sinRed && <> <a href={editar}>Agregarla</a></>}
     </p>
   )
   return (

@@ -8,6 +8,8 @@ export interface Parte { seccion: string; veces: number; nota: string; cancion_i
 export interface Item {
   id: string; setlist_id: string; cancion_id: string; posicion: number
   tono: string; estructura: Parte[]; nota: string; pegada: boolean
+  /** Versión propia de este setlist. Sin valor, se usa la de la canción. */
+  chart?: string | null; chart_tono?: string | null; letra?: string | null
 }
 export type Rol = 'admin' | 'equipo'
 export interface Miembro { correo: string; nombre: string; rol: Rol }
@@ -25,4 +27,5 @@ export interface Backend {
   guardar(tabla: Tabla, filas: object[]): Promise<void>
   borrar(tabla: Tabla, id: string): Promise<void>
   guardarLetra(id: string, letra: string): Promise<void>
+  guardarLetraSet(item: string, letra: string | null): Promise<void>
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 // @ts-expect-error script sin tipos
 import { leerArchivos } from '../../scripts/charts.mjs'
 import { acordesInvalidos, escribirChart, leerAcorde, leerChart, leerLinea, reparto } from './chart'
+import { chartEnTono, chartParaCancion, enSet } from './set'
 import { TONOS, aGrado, partirAcorde, semitonoDe, transponer } from './musica'
 
 const g = (s: string, t: string) => { const a = aGrado(s, t)!; return a.raiz + a.cualidad + (a.bajo ? '/' + a.bajo : '') }
@@ -57,6 +58,19 @@ describe('lectura del chart', () => {
   })
 })
 
+describe('versión del set', () => {
+  const c = { id: 'c', titulo: 'X', artista: '', tono: 'G', compas: '', bpm: null, etiqueta: '', nota: '', letra: 'general', chart: '[A]\n| G | C |' }
+  const i = { id: 'i', setlist_id: 's', cancion_id: 'c', posicion: 0, tono: 'A', estructura: [], nota: '', pegada: false }
+  it('usa la propia solo si existe', () => {
+    expect(enSet(c, i)).toEqual(c)
+    expect(enSet(c, { ...i, chart: null, chart_tono: null, letra: null })).toEqual(c)
+    expect(enSet(c, { ...i, chart: '[A]\n| A |', chart_tono: 'A', letra: '' })).toMatchObject({ tono: 'A', chart: '[A]\n| A |', letra: '' })
+  })
+  it('lo editado en otro tono vuelve al tono de la canción', () => {
+    expect(chartParaCancion('[A]\n| A | F#m7 |', 'A', c)).toBe('[A]\n| G | Em7 |')
+  })
+})
+
 describe('todas las canciones', () => {
   const cs = leerArchivos() as { titulo: string; tono: string; chart: string; etiqueta: string; artista: string }[]
   it('son 99 y no se repiten', () => {
@@ -68,6 +82,8 @@ describe('todas las canciones', () => {
     expect(acordesInvalidos(c.chart)).toEqual([])
     const limpiar = (x: unknown) => JSON.parse(JSON.stringify(x, (_, v) => (v === false ? undefined : v)))
     expect(limpiar(leerChart(escribirChart(leerChart(c.chart))))).toEqual(limpiar(leerChart(c.chart)))
+    // Guardar para todos desde cualquier tono del set no altera lo que no se tocó
+    for (const t of TONOS) expect(leerChart(chartParaCancion(chartEnTono(c.chart, c.tono, t), t, c as never))).toEqual(leerChart(escribirChart(leerChart(c.chart))))
     for (const s of leerChart(c.chart)) {
       expect(s.lineas.length).toBeGreaterThan(0)
       const bs = s.lineas.flat()

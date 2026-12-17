@@ -3,13 +3,16 @@ import { Chart, bloquesDe, bloquesDeEstructura } from '../Chart'
 import { Letra } from '../Letra'
 import { Icono, usePantallaEncendida, useVista } from '../Piezas'
 import { fechaLarga, useEstado } from '../lib/estado'
+import { enSet } from '../lib/set'
 import type { Cancion, Item } from '../lib/tipos'
 import { Tira } from './Setlist'
 
 interface Props { item: Item; c: Cancion; n: number; vista: string; tam: number; unida: boolean }
 
-function CancionEnVivo({ item, c, n, vista, tam, unida }: Props) {
-  const { canciones } = useEstado()
+function CancionEnVivo({ item, c: cancion, n, vista, tam, unida }: Props) {
+  const { canciones, admin, sinRed } = useEstado()
+  const c = useMemo(() => enSet(cancion, item), [cancion, item])
+  const editar = `#/setlist/${item.setlist_id}/${vista === 'letra' ? 'letra' : 'chart'}/${item.id}`
   const bloques = useMemo(
     () => (item.estructura.length ? bloquesDeEstructura(item.estructura, c, canciones) : bloquesDe(c)),
     [item, c, canciones],
@@ -18,18 +21,21 @@ function CancionEnVivo({ item, c, n, vista, tam, unida }: Props) {
     <article id={`v-${item.id}`} data-n={n} className={unida ? 'unida' : ''}>
       {unida && <p className="sigue"><Icono n="union" />Sin pausa</p>}
       <header className="encabezado">
+        {(vista === 'letra' ? !sinRed : admin) && (
+          <a className="solo editar-set" href={editar} aria-label={`Editar ${vista === 'letra' ? 'letra' : 'chart'} de ${c.titulo}`}><Icono n="lapiz" /></a>
+        )}
         <h2><span className="numero">{n + 1}</span>{c.titulo}<span className="llave">{item.tono}</span></h2>
         <p>{[c.artista, c.compas, c.bpm && `${c.bpm} bpm`].filter(Boolean).join(' · ')}</p>
         {item.nota && <p className="nota">{item.nota}</p>}
         {item.estructura.length > 0 && <Tira partes={item.estructura} />}
       </header>
-      {vista === 'letra' ? <Letra c={c} tam={tam} />
+      {vista === 'letra' ? <Letra c={c} tam={tam} editar={editar} />
         : bloques.length ? <Chart bloques={bloques} tono={item.tono} grados={vista === 'grados'} tam={tam} /> : <p className="vacio">Chart pendiente.</p>}
     </article>
   )
 }
 
-export function Tocar({ id }: { id: string }) {
+export function Tocar({ id, ir }: { id: string; ir?: string }) {
   const { setlists, items, canciones, admin } = useEstado()
   const { vista, tam, modo, tamano } = useVista()
   const [actual, setActual] = useState(0)
@@ -41,6 +47,16 @@ export function Tocar({ id }: { id: string }) {
     .sort((a, b) => a.posicion - b.posicion)
     .flatMap(i => { const c = canciones.find(x => x.id === i.cancion_id); return c ? [{ i, c }] : [] })
 
+  // Al volver de editar, sigue en la misma canción.
+  useEffect(() => {
+    const art = ir && document.getElementById(`v-${ir}`)
+    if (!art) return
+    // Los charts toman su alto un instante después de aparecer.
+    const ver = new ResizeObserver(() => art.scrollIntoView())
+    ver.observe(art.parentElement!)
+    const t = setTimeout(() => ver.disconnect(), 400)
+    return () => { clearTimeout(t); ver.disconnect() }
+  }, [ir])
   useEffect(() => {
     const ver = () => {
       const a = [...document.querySelectorAll<HTMLElement>('article[data-n]')]

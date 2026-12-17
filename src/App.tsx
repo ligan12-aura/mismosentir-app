@@ -4,6 +4,7 @@ import { Canciones } from './vistas/Canciones'
 import { CancionVista } from './vistas/Cancion'
 import { EditarCancion } from './vistas/EditarCancion'
 import { EditarLetra } from './vistas/EditarLetra'
+import { EditarEnSet } from './vistas/EditarEnSet'
 import { Equipo } from './vistas/Equipo'
 import { SetlistVista } from './vistas/Setlist'
 import { Setlists } from './vistas/Setlists'
@@ -23,7 +24,7 @@ function useRuta() {
 
 export function App() {
   const e = useEstado()
-  const [a, id, b] = useRuta()
+  const [a, id, b, item, desde] = useRuta()
   const aviso = <div className="aviso" role="status">{e.aviso && <span>{e.aviso}</span>}</div>
 
   if (e.fase === 'cargando') return <main className="portada"><p>Cargando…</p></main>
@@ -51,7 +52,8 @@ export function App() {
   if (a === 'cancion' && (b === 'editar' || id === 'nueva')) vista = <EditarCancion key={id} id={id} />
   else if (a === 'cancion' && b === 'letra') vista = <EditarLetra key={id} id={id} />
   else if (a === 'cancion') vista = <CancionVista key={id} id={id} />
-  else if (a === 'setlist' && b === 'tocar') vista = <Tocar key={id} id={id} />
+  else if (a === 'setlist' && b === 'tocar') vista = <Tocar key={id} id={id} ir={item} />
+  else if (a === 'setlist' && (b === 'chart' || b === 'letra')) vista = <EditarEnSet key={b + item} setlist={id} item={item} que={b} desde={desde} />
   else if (a === 'setlist') vista = <SetlistVista key={id} id={id} />
   else {
     menu = true
