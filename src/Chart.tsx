@@ -14,7 +14,9 @@ export interface Edicion {
   agregar(s: number): void
 }
 
-export interface Bloque { seccion: Seccion; veces: number; nota: string; tonoBase: string; compas: string; origen?: string }
+export interface Bloque {
+  /** La estructura la nombra, pero ya no existe en el chart. */
+  falta?: boolean seccion: Seccion; veces: number; nota: string; tonoBase: string; compas: string; origen?: string }
 
 export function tipoSeccion(n: string) {
   const s = n.toLowerCase()
@@ -35,6 +37,7 @@ export function bloquesDeEstructura(partes: Parte[], propia: Cancion, canciones:
     const seccion = c && leerChart(c.chart).find(s => s.nombre === p.seccion)
     return {
       seccion: seccion ?? { nombre: p.seccion, lineas: [] },
+      falta: !seccion,
       veces: p.veces, nota: p.nota, tonoBase: c?.tono ?? propia.tono, compas: c?.compas ?? propia.compas,
       origen: p.cancion_id ? c?.titulo : undefined,
     }
@@ -147,7 +150,7 @@ function SeccionVista({ b, s, tono, grados, em, edicion }: SeccionProps) {
         {b.origen && <span className="origen">de {b.origen}</span>}
         {b.nota && <span className="nota-parte">{b.nota}</span>}
       </h3>
-      {!edicion && !b.seccion.lineas.length && <p className="vacio">Esta sección ya no está en el chart.</p>}
+      {!edicion && !b.seccion.lineas.length && <p className="vacio">{b.falta ? 'Esta sección ya no está en el chart.' : 'Sin acordes todavía.'}</p>}
       {b.seccion.lineas.map((linea, i) => {
         const anacrusa = linea.length > 1 && reparto(linea[0], pulsos).ancho < 1 ? 1 : 0
         const filas: { desde: number; fila: Compas[] }[] = []

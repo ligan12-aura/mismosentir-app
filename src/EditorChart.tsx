@@ -14,9 +14,19 @@ const bonito = (a: string) => a.replace('^7', 'Δ7')
 const vacio = (): Compas => ({ golpes: [{ acorde: '' }] })
 export const seccionNueva = (nombre: string): Seccion => ({ nombre, lineas: [[vacio()]] })
 
+const sinNumero = (n: string) => n.replace(/\s\d+$/, '')
+
+/** La última sección de ese tipo que ya tiene acordes: "Puente" encuentra Puente, Puente 2 o Puente - Sube. */
+export function seccionParecida(tipo: string, secs: Seccion[]) {
+  const t = tipo.toLowerCase()
+  const llenas = secs.filter(s => s.lineas.flat().some(c => c.golpes.some(g => g.acorde)))
+  return llenas.filter(s => sinNumero(s.nombre).toLowerCase() === t).pop()
+    ?? llenas.filter(s => s.nombre.toLowerCase().startsWith(t + ' ')).pop()
+}
+
 /** Coro, Coro 2, Coro 3… El setlist busca las secciones por nombre, así que no se repiten. */
 function nombreUnico(base: string, secs: Seccion[]) {
-  const b = base.replace(/\s\d+$/, '')
+  const b = sinNumero(base)
   let n = b
   for (let i = 2; secs.some(s => s.nombre === n); i++) n = `${b} ${i}`
   return n
@@ -66,6 +76,19 @@ export function EditorChart({ id, secs, cambiar, tono, compas }: Props) {
     return { s, l: ls.length - 1, b: ls[ls.length - 1].length - 1, g: 0 }
   })
 
+  const agregarSeccion = (tipo: string) => {
+    const igual = seccionParecida(tipo, secs)
+    editar(x => {
+      const nombre = nombreUnico(tipo, x)
+      if (igual) { x.push({ nombre, lineas: structuredClone(igual.lineas) }); return null }
+      x.push(seccionNueva(nombre))
+      return { s: x.length - 1, l: 0, b: 0, g: 0 }
+    })
+    if (igual) setSeccion(secs.length)
+  }
+  // También las secciones con nombre propio de esta canción.
+  const tipos = [...new Set([...SECCIONES, ...secs.map(s => sinNumero(s.nombre.trim())).filter(n => n && !SECCIONES.some(t => t.toLowerCase() === n.toLowerCase()))])]
+
   const edicion: Edicion = {
     lugar, seccion, agregar,
     tocar: x => { setLugar(x); setSeccion(null) },
@@ -91,12 +114,10 @@ export function EditorChart({ id, secs, cambiar, tono, compas }: Props) {
       <Chart bloques={bloques} tono={tono} grados={false} tam={24} edicion={edicion} />
       <div className="nueva-seccion">
         <b>Agregar sección</b>
+        {secs.some(s => seccionParecida(s.nombre, secs)) && <p className="ayuda">Si la sección ya existe, se agrega con los mismos acordes.</p>}
         <div className="fichas">
-          {SECCIONES.map(n => (
-            <button key={n} type="button" className={'marca ' + tipoSeccion(n)} onClick={() => editar(x => {
-              x.push(seccionNueva(nombreUnico(n, x)))
-              return { s: x.length - 1, l: 0, b: 0, g: 0 }
-            })}>+ {n}</button>
+          {tipos.map(n => (
+            <button key={n} type="button" className={'marca ' + tipoSeccion(n)} onClick={() => agregarSeccion(n)}>+ {n}</button>
           ))}
         </div>
       </div>
@@ -341,6 +362,7 @@ function TeclasSeccion({ s, secs, editar, elegir, usada }: SeccionProps) {
           editar(x => { x.splice(s + 1, 0, { ...structuredClone(x[s]), nombre: nombreUnico(nombre, x) }) })
           elegir(s + 1)
         }}>Duplicar</button>
+        <button type="button" onClick={() => editar(x => { x[s].lineas = [[vacio()]]; return { s, l: 0, b: 0, g: 0 } })}>Vaciar acordes</button>
         <button type="button" className="rojo" onClick={() => { editar(x => { x.splice(s, 1) }); elegir(null) }}>Borrar sección</button>
       </div>
     </div>
