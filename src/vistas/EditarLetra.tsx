@@ -27,9 +27,11 @@ export function EditarLetra({ id, acordes }: { id: string; acordes?: boolean }) 
   )
 }
 
-interface Props { c: Cancion; volver: string; subtitulo: string; acordes?: boolean; guardar(t: string, cambiada: boolean): void; children?: ReactNode }
+/** Completando letras una tras otra. */
+interface Cola { quedan: number; saltar(): void }
+interface Props { c: Cancion; volver: string; subtitulo: string; acordes?: boolean; cola?: Cola; guardar(t: string, cambiada: boolean): void; children?: ReactNode }
 
-export function EditorLetra({ c, volver, subtitulo, acordes, guardar, children }: Props) {
+export function EditorLetra({ c, volver, subtitulo, acordes, cola, guardar, children }: Props) {
   const { avisar } = useEstado()
   const [inicial] = useState(() => { const d = leerDoc(c.letra); return { ...d, tono: d.tono || c.tono } })
   const [doc, setDoc] = useState(inicial)
@@ -51,6 +53,13 @@ export function EditorLetra({ c, volver, subtitulo, acordes, guardar, children }
     setDoc(d)
     if (d.texto !== nuevo) { setEnAcordes(true); avisar(`Listo: ${d.acordes.length} acordes ubicados. Revisa que el tono sea ${d.tono}.`) }
   }
+  const pegar = async () => {
+    try {
+      const x = await navigator.clipboard.readText()
+      if (x.trim()) escribir(x.replace(/\r\n?/g, '\n'))
+      else avisar('No hay nada copiado.')
+    } catch { avisar('Mantén apretado el cuadro y elige Pegar.') }
+  }
   const delChart = [...new Set(leerChart(c.chart).flatMap(s => s.lineas.flat()).flatMap(x => x.golpes).map(g => g.acorde).filter(a => partirAcorde(a)))]
     .map(a => transponer(a, c.tono, doc.tono))
   // Pone el título de la parte al comienzo de la línea donde está el cursor.
@@ -66,7 +75,8 @@ export function EditorLetra({ c, volver, subtitulo, acordes, guardar, children }
     <main>
       <div className="barra">
         <Cancelar a={volver} />
-        <b className="crece">Editar letra</b>
+        <b className="crece">{cola ? (cola.quedan === 1 ? 'Falta 1' : `Faltan ${cola.quedan}`) : 'Editar letra'}</b>
+        {cola && <button onClick={cola.saltar}>Saltar</button>}
         <button className="principal" onClick={() => guardar(escribirDoc(cambiarTexto(doc, t.trim(), c.tono)), cambiada)}>Guardar</button>
       </div>
       <header className="encabezado"><h1>{c.titulo}</h1><p>{subtitulo}</p></header>
@@ -76,11 +86,12 @@ export function EditorLetra({ c, volver, subtitulo, acordes, guardar, children }
         <button aria-pressed={enAcordes} onClick={() => setEnAcordes(true)}>Acordes</button>
       </div>
       {enAcordes ? <EditorAcordes doc={doc} cambiar={setDoc} delChart={delChart} /> : <>
-      <p className="ayuda">
-        Pon el cursor donde empieza cada parte y toca su nombre.{' '}
-        <a target="_blank" rel="noreferrer" href={`https://www.google.com/search?q=${encodeURIComponent(`letra ${c.titulo} ${c.artista}`)}`}>Buscar la letra</a>
-      </p>
-      <p className="ayuda">Si pegas una letra con los acordes encima, como las de Cifra Club, se ubican solos.{doc.acordes.length > 0 && ' Los acordes que ya pusiste siguen a su palabra, aunque aquí no se vean.'}</p>
+      <div className="herramientas">
+        <Buscar c={c} en="cifraclub.com">Cifra Club</Buscar>
+        <Buscar c={c} en="lacuerda.net">LaCuerda</Buscar>
+        {!t.trim() && <button onClick={pegar}>Pegar</button>}
+      </div>
+      <p className="ayuda">Si pegas una letra con los acordes encima, como las de Cifra Club, se ubican solos. Para marcar una parte, pon el cursor donde empieza y toca su nombre.{doc.acordes.length > 0 && ' Los acordes que ya pusiste siguen a su palabra, aunque aquí no se vean.'}</p>
       <div className="fichas">
         {TIPOS.map(x => <button key={x} className={'marca ' + tipoSeccion(x)} onMouseDown={e => e.preventDefault()} onClick={() => agregar(x)}>+ {x}</button>)}
       </div>
@@ -89,3 +100,8 @@ export function EditorLetra({ c, volver, subtitulo, acordes, guardar, children }
     </main>
   )
 }
+
+const Buscar = ({ c, en, children }: { c: Cancion; en: string; children: string }) => (
+  <a className="boton" target="_blank" rel="noreferrer" aria-label={`Buscar en ${children}`}
+    href={`https://www.google.com/search?q=${encodeURIComponent(`site:${en} ${c.titulo} ${c.artista}`.trim())}`}>Buscar en {children}</a>
+)

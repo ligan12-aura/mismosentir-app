@@ -3,6 +3,7 @@ import { useEstado } from './lib/estado'
 import { confirmarSalida } from './lib/salida'
 import { Canciones } from './vistas/Canciones'
 import { CancionVista } from './vistas/Cancion'
+import { CompletarLetras } from './vistas/CompletarLetras'
 import { EditarCancion } from './vistas/EditarCancion'
 import { EditarLetra } from './vistas/EditarLetra'
 import { EditarEnSet } from './vistas/EditarEnSet'
@@ -59,6 +60,7 @@ export function App() {
   let menu = false
   if (a === 'cancion' && (b === 'editar' || id === 'nueva')) vista = <EditarCancion key={id} id={id} />
   else if (a === 'cancion' && b === 'letra') vista = <EditarLetra key={id} id={id} acordes={item === 'acordes'} />
+  else if (a === 'letras') vista = <CompletarLetras key={id} id={id} />
   else if (a === 'cancion') vista = <CancionVista key={id} id={id} />
   else if (a === 'setlist' && b === 'tocar') vista = <Tocar key={id} id={id} ir={item} />
   else if (a === 'setlist' && (b === 'chart' || b === 'letra')) vista = <EditarEnSet key={b + item} setlist={id} item={item} que={b} desde={desde} />

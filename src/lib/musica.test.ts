@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { leerArchivos } from '../../scripts/charts.mjs'
 import { acordesInvalidos, contarCompases, escribirChart, leerAcorde, leerChart, leerLinea, pulsosDe, reparto } from './chart'
 import { adivinarTono, cambiarTexto, copiarAcordes, escribirDoc, leerDoc, leerPegado, parteModelo, partesDe, trocear } from './letra'
+import { siguiente, sinLetra } from './faltan'
 import { vistaInicial } from './instrumentos'
 import { chartEnTono, chartParaCancion, enSet } from './set'
 import { TONOS, aGrado, partirAcorde, semitonoDe, transponer } from './musica'
@@ -186,5 +187,17 @@ describe('letra con acordes', () => {
     expect(parteModelo(e2, [e1, e2, coro])).toBe(e1)
     expect(parteModelo(coro, [e1, e2, coro])).toBeUndefined()
     expect(escribirDoc(copiarAcordes(x, e1, e2))).toBe('[Estrofa]\n{G}uno dos {C}tres{D}\n[Estrofa 2]\n{G}cuatro cinco {C}seis{D}\n[Coro]\nsiete')
+  })
+})
+
+describe('canciones sin letra', () => {
+  const c = (id: string, titulo: string, letra = '') => ({ id, titulo, letra, artista: '', tono: 'G', compas: '', bpm: null, etiqueta: '', nota: '', chart: '' })
+  const l = [c('3', 'Zoe'), c('1', '¡Ábreme!'), c('x', 'Bien', 'ya tiene'), c('2', 'Mar')]
+  it('van en orden y sin las completas', () => expect(sinLetra(l).map(x => x.id)).toEqual(['1', '2', '3']))
+  it('pasa a la que sigue y da la vuelta', () => {
+    expect(siguiente(l, '1')).toBe('2')
+    expect(siguiente(l, 'x')).toBe('2')
+    expect(siguiente(l, '3')).toBe('1')
+    expect(siguiente([c('1', 'A')], '1')).toBeUndefined()
   })
 })

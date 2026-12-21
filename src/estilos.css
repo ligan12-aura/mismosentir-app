@@ -136,6 +136,10 @@ main > .barra { position: sticky; top: 0; z-index: 5; background: var(--fondo); 
 /* Si el acorde es más ancho que su sílaba, una raya une la palabra */
 .trozo:not(:last-child) > span { display: flex; }
 .trozo:not(:last-child) > span::after { content: ''; flex: 1; margin-bottom: .5em; border-bottom: 1px solid currentColor; opacity: .45; }
+.completar { margin: 10px 0 6px; }
+.herramientas + .ayuda { margin-top: 10px; }
+.completar small { color: var(--suave); }
+a.empezar { display: inline-flex; margin: 14px 0; }
 .acompana { margin-bottom: 18px; }
 .escritos { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; }
 .escritos select { width: auto; }

@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Icono } from '../Piezas'
 import { sinTildes, useEstado } from '../lib/estado'
+import { porTitulo, sinLetra } from '../lib/faltan'
 import { TONOS, semitonoDe } from '../lib/musica'
 import type { Cancion } from '../lib/tipos'
-
-const orden = (c: Cancion) => sinTildes(c.titulo).replace(/^[^a-z0-9]+/, '')
 
 // Lo último que se buscó en Canciones, para no perderlo al volver de una canción.
 let ultima = { texto: '', tono: '' }
@@ -24,7 +23,7 @@ export function useBusqueda(recordar = false) {
         const t = sinTildes(`${c.titulo} ${c.artista} ${c.etiqueta}`)
         return q.every(p => t.includes(p))
       })
-      .sort((a, b) => orden(a).localeCompare(orden(b), 'es'))
+      .sort(porTitulo)
   }, [canciones, texto])
   const enTono = (t: string) => porTexto.filter(c => semitonoDe(c.tono) === semitonoDe(t))
   const lista = tono ? enTono(tono) : porTexto
@@ -52,7 +51,8 @@ export const Detalle = ({ c }: { c: Cancion }) => (
 )
 
 export function Canciones() {
-  const { editaCharts } = useEstado()
+  const { canciones, editaCharts, sinRed } = useEstado()
+  const faltan = sinLetra(canciones).length
   const { lista, campo, vacio } = useBusqueda(true)
   return (
     <main>
@@ -61,6 +61,7 @@ export function Canciones() {
         {editaCharts && <a className="boton" href="#/cancion/nueva"><Icono n="mas" />Nueva</a>}
       </header>
       {campo}
+      {faltan > 0 && !sinRed && <a className="boton completar" href="#/letras"><Icono n="lapiz" />Completar letras<small>{faltan === 1 ? 'falta 1' : `faltan ${faltan}`}</small></a>}
       <ul className="lista dos">
         {lista.map(c => (
           <li key={c.id}>

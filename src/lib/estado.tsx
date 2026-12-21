@@ -229,6 +229,6 @@ export function usePreferencia<T>(clave: string, inicial: T) {
 }
 
 export const nuevoId = () => crypto.randomUUID()
-export const sinTildes = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+export { sinTildes } from './faltan'
 export const fechaLarga = (f: string | null) =>
   f ? new Date(f + 'T12:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }) : ''
