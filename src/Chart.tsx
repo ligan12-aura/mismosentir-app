@@ -46,7 +46,7 @@ export function bloquesDeEstructura(partes: Parte[], propia: Cancion, canciones:
   })
 }
 
-const mostrar = (s: string, de: string, a: string, grados: boolean): Acorde | null =>
+export const mostrar = (s: string, de: string, a: string, grados: boolean): Acorde | null =>
   grados ? aGrado(s, de) : partirAcorde(transponer(s, de, a))
 
 // Ancho aproximado en em, para decidir cuántos compases caben por fila.
@@ -57,7 +57,7 @@ function Raiz({ t }: { t: string }) {
   return <>{t.split(/([#b])/).map((x, i) => (x === '#' || x === 'b' ? <sup key={i} className="alt">{x}</sup> : x))}</>
 }
 
-function AcordeVista({ a }: { a: Acorde }) {
+export function AcordeVista({ a }: { a: Acorde }) {
   return (
     <span className="acorde">
       <Raiz t={a.raiz} />

@@ -9,7 +9,7 @@ export function CancionVista({ id }: { id: string }) {
   const { canciones, editaCharts, sinRed } = useEstado()
   const c = canciones.find(x => x.id === id)
   const [elegido, setElegido] = useState<string | null>(null)
-  const { vista, tam, modo, tamano } = useVista()
+  const { vista, tam, con, modo, tamano, acompana } = useVista()
   usePantallaEncendida()
   const bloques = useMemo(() => (c ? bloquesDe(c) : []), [c])
   if (!c) return (
@@ -38,10 +38,11 @@ export function CancionVista({ id }: { id: string }) {
             ? !sinRed && <a className="boton" href={`#/cancion/${id}/letra`}><Icono n="lapiz" />Editar</a>
             : vista !== 'estructura' && editaCharts && <a className="boton" href={`#/cancion/${id}/editar`}><Icono n="lapiz" />Editar</a>}
         </div>
+        {acompana && <div className="herramientas">{acompana}</div>}
         {c.nota && <p className="nota">{c.nota}</p>}
       </header>
       {vista === 'letra'
-        ? <Letra c={c} tam={tam} />
+        ? <Letra c={c} tono={tono} tam={tam} con={con} />
         : vista === 'estructura' ? <Mapa bloques={bloques} tam={tam} />
         : <Chart bloques={bloques} tono={tono} grados={vista === 'grados'} tam={tam} />}
     </main>

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { useEstado, usePreferencia } from './lib/estado'
+import type { Acompana } from './Letra'
 import { vistaInicial, type Vista } from './lib/instrumentos'
 import { TONOS, semitonoDe } from './lib/musica'
 import { confirmarSalida, ir, marcarSinGuardar } from './lib/salida'
 
 const TRAZOS = {
   atras: 'M15 5l-7 7 7 7',
+  adelante: 'M9 5l7 7-7 7',
   mas: 'M12 5v14M5 12h14',
   menos: 'M5 12h14',
   arriba: 'M6 15l6-6 6 6',
@@ -51,6 +53,7 @@ export function useVista() {
   const { instrumentos } = useEstado()
   const [vista, setVista] = usePreferencia<Vista>('vista', vistaInicial(instrumentos))
   const [tam, setTam] = usePreferencia('tam', matchMedia('(min-width: 700px)').matches ? 28 : 22)
+  const [con, setCon] = usePreferencia<Acompana>('letra-con', vistaInicial(instrumentos) === 'letra' ? 'no' : 'acordes')
   const modo = (
     <div className="alterna vistas" role="group" aria-label="Mostrar">
       <button aria-pressed={vista === 'acordes'} onClick={() => setVista('acordes')}>Acordes</button>
@@ -65,7 +68,14 @@ export function useVista() {
         <button onClick={() => setTam(Math.min(48, tam + 2))} aria-label="Letra más grande">A</button>
     </div>
   )
-  return { vista, tam, modo, tamano }
+  const acompana = vista === 'letra' && (
+    <div className="alterna" role="group" aria-label="Con la letra, mostrar">
+      <button aria-pressed={con === 'no'} onClick={() => setCon('no')}>Solo letra</button>
+      <button aria-pressed={con === 'acordes'} onClick={() => setCon('acordes')}>Con acordes</button>
+      <button aria-pressed={con === 'grados'} onClick={() => setCon('grados')}>Con grados</button>
+    </div>
+  )
+  return { vista, tam, con, modo, tamano, acompana }
 }
 
 /** Pide confirmar antes de cerrar la página o cambiar de pantalla con cambios sin guardar. */

@@ -58,7 +58,7 @@ export function App() {
   let vista: ReactNode
   let menu = false
   if (a === 'cancion' && (b === 'editar' || id === 'nueva')) vista = <EditarCancion key={id} id={id} />
-  else if (a === 'cancion' && b === 'letra') vista = <EditarLetra key={id} id={id} />
+  else if (a === 'cancion' && b === 'letra') vista = <EditarLetra key={id} id={id} acordes={item === 'acordes'} />
   else if (a === 'cancion') vista = <CancionVista key={id} id={id} />
   else if (a === 'setlist' && b === 'tocar') vista = <Tocar key={id} id={id} ir={item} />
   else if (a === 'setlist' && (b === 'chart' || b === 'letra')) vista = <EditarEnSet key={b + item} setlist={id} item={item} que={b} desde={desde} />

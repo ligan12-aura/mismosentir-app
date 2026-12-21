@@ -1,45 +1,59 @@
-import { tipoSeccion } from './Chart'
+import { useMemo } from 'react'
+import { AcordeVista, mostrar, tipoSeccion } from './Chart'
 import { useEstado } from './lib/estado'
+import { leerDoc, partesDe, trocear, type Linea } from './lib/letra'
 import type { Cancion } from './lib/tipos'
 
-interface Parte { nombre: string; texto: string }
+export type Acompana = 'no' | 'acordes' | 'grados'
 
-const SECCION = /^(?:\[(.+)\]|((?:estrofa|verso|pre-?\s?coro|coro|puente|intro|interludio|final|outro|tag)(?:\s*\d+)?)\s*:?)$/i
+interface Props { c: Cancion; tono: string; tam: number; con: Acompana; editar?: string }
 
-/** "[Coro]" o "Coro" solo en su línea abre una parte; lo demás es letra. */
-export function leerLetra(t: string | undefined): Parte[] {
-  const r: Parte[] = [{ nombre: '', texto: '' }]
-  for (const l of (t ?? '').split(/\r?\n/)) {
-    const m = l.trim().match(SECCION)
-    if (m) r.push({ nombre: (m[1] ?? m[2]).trim(), texto: '' })
-    else r[r.length - 1].texto += l + '\n'
-  }
-  return r.map(e => ({ ...e, texto: e.texto.trim() })).filter(e => e.nombre || e.texto)
-}
-
-/** Siguiente nombre libre: Estrofa, Estrofa 2, Estrofa 3… */
-export function nombreLibre(tipo: string, t: string) {
-  const n = leerLetra(t).filter(p => p.nombre.replace(/\s*\d+$/, '').toLowerCase() === tipo.toLowerCase()).length
-  return n ? `${tipo} ${n + 1}` : tipo
-}
-
-export function Letra({ c, tam, editar = `#/cancion/${c.id}/letra` }: { c: Cancion; tam: number; editar?: string }) {
+export function Letra({ c, tono, tam, con, editar = `#/cancion/${c.id}/letra` }: Props) {
   const { sinRed } = useEstado()
-  const partes = leerLetra(c.letra)
+  const doc = useMemo(() => leerDoc(c.letra), [c.letra])
+  const partes = useMemo(() => partesDe(doc), [doc])
   if (!partes.length) return (
     <p className="vacio">
       Esta canción todavía no tiene letra.
       {!sinRed && <> <a href={editar}>Agregarla</a></>}
     </p>
   )
+  const acordes = con !== 'no'
+  const ver = (a: string) => mostrar(a, doc.tono || c.tono, tono, con === 'grados')
+  // Sin acordes, una intro que solo tiene acordes no dice nada.
+  const visibles = acordes ? partes : partes.filter(p => !p.lineas.length || p.lineas.some(l => l.texto.trim()))
   return (
     <div className="letra" style={{ fontSize: Math.round(tam * 0.9) }}>
-      {partes.map((e, i) => (
+      {acordes && !doc.acordes.length && (
+        <p className="ayuda">Esta letra todavía no tiene acordes.{!sinRed && <> <a href={editar + (editar.includes('/setlist/') ? '' : '/acordes')}>Ponerlos</a></>}</p>
+      )}
+      {visibles.map((p, i) => (
         <section key={i}>
-          {e.nombre && <h3><span className={'marca ' + tipoSeccion(e.nombre)}>{e.nombre}</span></h3>}
-          {e.texto && <p>{e.texto}</p>}
+          {p.nombre && <h3><span className={'marca ' + tipoSeccion(p.nombre)}>{p.nombre}</span></h3>}
+          {acordes
+            ? p.lineas.map((l, k) => <LineaVista key={k} l={l} ver={ver} />)
+            : p.lineas.length > 0 && <p>{p.lineas.filter(l => l.texto.trim() || !l.acordes.length).map(l => l.texto).join('\n')}</p>}
         </section>
       ))}
     </div>
+  )
+}
+
+function LineaVista({ l, ver }: { l: Linea; ver(a: string): ReturnType<typeof mostrar> }) {
+  if (!l.acordes.length) return <p className="linea">{l.texto || '\u00a0'}</p>
+  const cantada = l.texto.trim() !== ''
+  return (
+    <p className="linea">
+      {trocear(l).map((palabra, k) => (palabra.length === 1 && !palabra[0].acorde && !palabra[0].texto.trim()
+        ? ' '
+        : (
+          <span key={k} className="palabra">
+            {palabra.map((t, j) => {
+              const a = t.acorde ? ver(t.acorde) : null
+              return <span key={j} className="trozo">{palabra.some(x => x.acorde) && <b className="acorde">{a && <AcordeVista a={a} />}</b>}{cantada && <span>{t.texto.replace(/ /g, '\u00a0')}</span>}</span>
+            })}
+          </span>
+        )))}
+    </p>
   )
 }

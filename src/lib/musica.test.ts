@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 // @ts-expect-error script sin tipos
 import { leerArchivos } from '../../scripts/charts.mjs'
 import { acordesInvalidos, contarCompases, escribirChart, leerAcorde, leerChart, leerLinea, pulsosDe, reparto } from './chart'
+import { adivinarTono, cambiarTexto, copiarAcordes, escribirDoc, leerDoc, leerPegado, parteModelo, partesDe, trocear } from './letra'
 import { vistaInicial } from './instrumentos'
 import { chartEnTono, chartParaCancion, enSet } from './set'
 import { TONOS, aGrado, partirAcorde, semitonoDe, transponer } from './musica'
@@ -140,5 +141,50 @@ describe('todas las canciones', () => {
         }
       }
     }
+  })
+})
+
+describe('letra con acordes', () => {
+  // Texto inventado para probar.
+  const PEGADO = ['Tono: G', '[Intro] G  C/E  D4', '', '[Estrofa]', 'G        C7M', 'Canto la prueba', '    Em   D/F#     G', 'una línea más', 'sin acordes aquí', 'E|--3--5--|', '', 'Coro', 'C  D', 'Fin'].join('\n')
+  const d = cambiarTexto({ tono: 'D', texto: '', acordes: [] }, PEGADO, 'D')
+  it('ubica los acordes que vienen encima', () => {
+    expect(d.tono).toBe('G')
+    expect(escribirDoc(d)).toBe('{tono: G}\n[Intro]\n{G}{C/E}{Dsus4}\n\n[Estrofa]\n{G}Canto la {C^7}prueba\nuna {Em}línea{D/F#} más{G}\nsin acordes aquí\n\nCoro\n{C}Fin{D}')
+  })
+  it('se guarda y se lee igual', () => {
+    expect(leerDoc(escribirDoc(d))).toEqual(d)
+    expect(leerDoc('[A]\nhola {x} mundo')).toEqual({ tono: '', texto: '[A]\nhola {x} mundo', acordes: [] })
+    expect(escribirDoc(leerDoc('solo letra'))).toBe('solo letra')
+  })
+  it('al editar la letra, el acorde sigue a su palabra', () => {
+    const a = leerDoc('{tono: G}\nhola {G}mundo\notra {C}vez')
+    const con = (t: string) => escribirDoc(cambiarTexto(a, t, 'G')).slice(10)
+    expect(con('hola mundo\notra vez')).toBe('hola {G}mundo\notra {C}vez')
+    expect(con('hola gran mundo\notra vez')).toBe('hola gran {G}mundo\notra {C}vez')
+    expect(con('hola Mundo\notra vez')).toBe('hola {G}Mundo\notra {C}vez')
+    expect(con('hola mundo\n[Coro]\notra vez')).toBe('hola {G}mundo\n[Coro]\notra {C}vez')
+    expect(con('hola mundo')).toBe('hola {G}mundo')
+    expect(cambiarTexto(a, '', 'G').acordes).toEqual([])
+    expect(cambiarTexto(a, 'nada\nque ver', 'G').acordes).toEqual([])
+  })
+  it('no confunde letra con acordes', () => {
+    for (const t of ['A Dios\nGloria', 'Amén\nFe', 'Dame\nEl día']) expect(leerPegado(t)).toBeNull()
+  })
+  it('adivina el tono', () => {
+    expect(adivinarTono(['D', 'A', 'Bm7', 'G'], 'G')).toBe('D')
+    expect(adivinarTono(['E', 'B', 'C#m', 'A'], 'D')).toBe('E')
+    expect(adivinarTono(['G', 'C'], 'C')).toBe('C')
+  })
+  it('corta la línea por palabra y por acorde', () => {
+    const [p] = partesDe(leerDoc('ale{G}luya {C}x{D}'))
+    expect(trocear(p.lineas[0]).map(w => w.map(t => `${t.acorde ?? ''}:${t.texto}`))).toEqual([[':ale', 'G:luya'], [': '], ['C:x'], ['D:']])
+  })
+  it('copia los acordes a otra parte del mismo tipo', () => {
+    const x = leerDoc('[Estrofa]\n{G}uno dos {C}tres{D}\n[Estrofa 2]\ncuatro cinco seis\n[Coro]\nsiete')
+    const [e1, e2, coro] = partesDe(x)
+    expect(parteModelo(e2, [e1, e2, coro])).toBe(e1)
+    expect(parteModelo(coro, [e1, e2, coro])).toBeUndefined()
+    expect(escribirDoc(copiarAcordes(x, e1, e2))).toBe('[Estrofa]\n{G}uno dos {C}tres{D}\n[Estrofa 2]\n{G}cuatro cinco {C}seis{D}\n[Coro]\nsiete')
   })
 })

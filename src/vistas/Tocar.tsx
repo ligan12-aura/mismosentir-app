@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chart, bloquesDe, bloquesDeEstructura } from '../Chart'
-import { Letra } from '../Letra'
+import { Letra, type Acompana } from '../Letra'
 import { Mapa } from '../Mapa'
 import { Icono, alTocarBoton, usePantallaEncendida, useVista } from '../Piezas'
 import { fechaLarga, useEstado } from '../lib/estado'
@@ -9,9 +9,9 @@ import type { Cancion, Item } from '../lib/tipos'
 import { Estructura } from './Estructura'
 import { Tira } from './Setlist'
 
-interface Props { item: Item; c: Cancion; n: number; vista: string; tam: number; unida: boolean; sigue?: string }
+interface Props { item: Item; c: Cancion; n: number; vista: string; tam: number; con: Acompana; unida: boolean; sigue?: string }
 
-function CancionEnVivo({ item, c: cancion, n, vista, tam, unida, sigue }: Props) {
+function CancionEnVivo({ item, c: cancion, n, vista, tam, con, unida, sigue }: Props) {
   const { canciones, setlists, dirige, editaCharts, editaEstructura, guardarEstructura, sinRed } = useEstado()
   const c = useMemo(() => enSet(cancion, item), [cancion, item])
   const puedeChart = dirige(setlists.find(s => s.id === item.setlist_id)?.equipo_id) || (editaCharts && item.chart == null)
@@ -38,7 +38,7 @@ function CancionEnVivo({ item, c: cancion, n, vista, tam, unida, sigue }: Props)
         {item.nota && <p className="nota">{item.nota}</p>}
         {vista !== 'estructura' && item.estructura.length > 0 && <Tira partes={item.estructura} />}
       </header>
-      {vista === 'letra' ? <Letra c={c} tam={tam} editar={editar} />
+      {vista === 'letra' ? <Letra c={c} tono={item.tono} tam={tam} con={con} editar={editar} />
         : editando ? (
           <Estructura item={item} poner={e => guardarEstructura(item.id, e)} desdeChart>
             <p className="ayuda">Se guarda solo y lo ve todo el equipo en este set.</p>
@@ -53,7 +53,7 @@ function CancionEnVivo({ item, c: cancion, n, vista, tam, unida, sigue }: Props)
 
 export function Tocar({ id, ir }: { id: string; ir?: string }) {
   const { setlists, items, canciones, equipos, dirige } = useEstado()
-  const { vista, tam, modo, tamano } = useVista()
+  const { vista, tam, con, modo, tamano, acompana } = useVista()
   const [actual, setActual] = useState(0)
   const indice = useRef<HTMLElement>(null)
   const elegida = useRef(false) // tocada en el índice: queda marcada hasta que se mueva la página a mano
@@ -120,8 +120,9 @@ export function Tocar({ id, ir }: { id: string; ir?: string }) {
         <p><b>{s.nombre}</b>{equipos.length > 1 && ` · ${equipos.find(e => e.id === s.equipo_id)?.nombre}`}{s.fecha && ` · ${fechaLarga(s.fecha)}`}</p>
         {tamano}
       </div>
+      {acompana && <div className="acompana">{acompana}</div>}
       {lista.map(({ i, c }, n) => (
-        <CancionEnVivo key={i.id} item={i} c={c} n={n} vista={vista} tam={tam} unida={n > 0 && lista[n - 1].i.pegada}
+        <CancionEnVivo key={i.id} item={i} c={c} n={n} vista={vista} tam={tam} con={con} unida={n > 0 && lista[n - 1].i.pegada}
           sigue={i.pegada ? lista[n + 1]?.c.titulo : undefined} />
       ))}
       {!lista.length && <p className="vacio">Este setlist todavía no tiene canciones.</p>}

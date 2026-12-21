@@ -127,6 +127,31 @@ main > .barra { position: sticky; top: 0; z-index: 5; background: var(--fondo); 
 .ayuda { color: var(--suave); font-size: .9rem; }
 .escribir { margin-top: 12px; line-height: 1.5; }
 
+/* Letra con acordes: cada palabra es una pieza de dos pisos, para que la línea se corte entre palabras */
+.letra .linea { white-space: normal; }
+.palabra { display: inline-block; white-space: nowrap; vertical-align: bottom; }
+.trozo { display: inline-block; vertical-align: bottom; }
+.trozo > * { display: block; min-height: 1.45em; }
+.trozo > .acorde { color: var(--tinta); font-size: .92em; line-height: 1.35; min-height: 1.35em; padding-right: .35em; font-weight: 700; }
+/* Si el acorde es más ancho que su sílaba, una raya une la palabra */
+.trozo:not(:last-child) > span { display: flex; }
+.trozo:not(:last-child) > span::after { content: ''; flex: 1; margin-bottom: .5em; border-bottom: 1px solid currentColor; opacity: .45; }
+.acompana { margin-bottom: 18px; }
+.escritos { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; }
+.escritos select { width: auto; }
+.poner-acordes .letra { font-size: 20px; margin-top: 14px; }
+.poner-acordes.con-teclado { padding-bottom: 330px; }
+.poner-acordes button.trozo { font: inherit; background: none; border-radius: 6px; padding: 0; min-height: 52px; text-align: left; scroll-margin: 80px 0 340px; }
+.poner-acordes button.trozo > span { border-bottom: 1px dotted var(--borde); }
+.poner-acordes button.trozo > .acorde { font-weight: 700; }
+.poner-acordes button:is(.trozo, .al-final)[aria-pressed=true] { background: var(--tinta); color: var(--sobre-tinta); }
+.poner-acordes button.trozo[aria-pressed=true] > .acorde { color: inherit; }
+button.al-final { background: none; color: var(--tinta); padding: 0; min-width: 36px; vertical-align: bottom; }
+button.copiar { margin-bottom: 6px; font-size: .95rem; color: var(--tinta); }
+.elegir { display: flex; flex-wrap: wrap; gap: 6px; max-height: 158px; overflow-y: auto; }
+.elegir button { min-width: 52px; font-size: 1.1rem; }
+.elegir button[aria-pressed=true] { background: var(--tinta); color: var(--sobre-tinta); }
+
 /* Destacadores por tipo de sección: se ubican de un vistazo */
 .marca, button.marca { background: var(--m-otra); color: var(--m-otra-texto); border-radius: 4px; padding: 2px 8px; font-weight: 700; font-size: .95rem; line-height: 1.35; }
 .marca:is(.coro, .pre, .estrofa, .puente) { color: #101828; }
